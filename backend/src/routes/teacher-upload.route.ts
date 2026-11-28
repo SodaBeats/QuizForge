@@ -12,8 +12,6 @@ const router = express.Router();
 
 router.use(verifyToken, verifyTeacher);
 
-//Express.Multer.File is a TYPE, like a drawing that specifies what a file must have
-//This line of code extends that drawing to include fileHash
 interface FileWithHash extends Express.Multer.File {
   fileHash: string;
 }
@@ -24,7 +22,6 @@ router.post(
   upload.single('file'), // multer middleware to process file
   fileHashMiddleware, // middleware to generate file hash
   async (req, res: Response, next) => {
-    // we'll narrow the type once inside
     const file = req.file as FileWithHash;
 
     try {
@@ -35,12 +32,6 @@ router.post(
         return res.status(401).json({ message: 'Unauthenticated' });
       }
 
-      // translate the Multer file into my own interface shape
-      //I can just pass multerReq.file in the extracText function
-      //but that function would then be reliant on Multer
-      //by makiing my own object interface, the function won't care if multer exists
-      //also multerReq.file would have too much properties, so I made fileObj with only
-      //the properties I need
       const fileObj = {
         buffer: file.buffer,
         mimetype: file.mimetype,
