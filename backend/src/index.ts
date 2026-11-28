@@ -1,4 +1,5 @@
 //index.js
+import 'dotenv/config';
 import app from './server.js';
 import { db } from './db/db.js';
 import { assertAiConfigured } from './lib/aiClient.js';
