@@ -26,7 +26,7 @@ export const UploadedFilesRepository = {
         id: uploaded_files.id,
         userId: uploaded_files.user_id,
         title: uploaded_files.filename,
-        filePath: uploaded_files.file_path,
+        storageKey: uploaded_files.storage_key,
         fileHash: uploaded_files.file_hash,
         createdAt: uploaded_files.created_at,
       })

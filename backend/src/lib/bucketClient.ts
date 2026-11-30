@@ -1,4 +1,4 @@
-import { S3Client } from '@aws-sdk/client-s3';
+import { S3Client, S3ServiceException } from '@aws-sdk/client-s3';
 
 function requireEnv(name: string) {
   const value = process.env[name];
@@ -15,4 +15,8 @@ export const b2 = new S3Client({
   },
 });
 
-export const B2_BUCKET = requireEnv('FILESTRG_BUCKET_NAME');
+export const BUCKET_NAME = requireEnv('FILESTRG_BUCKET_NAME');
+
+export function isSdkServiceError(e: unknown): e is S3ServiceException {
+  return !!(e as S3ServiceException)?.$metadata;
+}

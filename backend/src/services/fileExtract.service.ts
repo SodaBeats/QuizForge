@@ -53,9 +53,11 @@ export const extractText = async (
     const formattedData = {
       user_id: userId,
       filename: fileName,
-      file_path: 'temporary_input',
+      storage_key: file.storageKey,
       file_hash: fileHash,
       extracted_text: cleanedText,
+      file_size: file.fileSize,
+      mime_type: file.mimetype,
     };
 
     // chunk text for RAG
