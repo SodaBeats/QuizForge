@@ -15,7 +15,7 @@ export const UploadedFilesRepository = {
     return result;
   },
 
-  //get document info (id, userId, title, filePath, fileHash, createdAt) by owner id
+  //get document info (id, userId, title, storageKey, fileHash, createdAt) by owner id
   async getDocInfoByOwner(
     userId: number,
     limit: number = 0,
