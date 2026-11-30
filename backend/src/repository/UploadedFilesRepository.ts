@@ -15,7 +15,7 @@ export const UploadedFilesRepository = {
     return result;
   },
 
-  //get document info (id, userId, title, storageKey, fileHash, createdAt) by owner id
+  //get document info (id, userId, title, storageKey, fileHash, mimeType, createdAt) by owner id
   async getDocInfoByOwner(
     userId: number,
     limit: number = 0,
@@ -28,6 +28,7 @@ export const UploadedFilesRepository = {
         title: uploaded_files.filename,
         storageKey: uploaded_files.storage_key,
         fileHash: uploaded_files.file_hash,
+        mimeType: uploaded_files.mime_type,
         createdAt: uploaded_files.created_at,
       })
       .from(uploaded_files)
@@ -35,6 +36,25 @@ export const UploadedFilesRepository = {
       .orderBy(desc(uploaded_files.created_at))
       .limit(limit)
       .offset(offset);
+  },
+
+  // One document's storage info, scoped to its owner (download/delete).
+  // Takes the document id FIRST (unlike getDocInfoByOwner, which is
+  // owner-scoped list paging) so call sites can't mix the two up.
+  async getDocStorageInfo(docId: number, userId: number) {
+    const [row] = await db
+      .select({
+        id: uploaded_files.id,
+        filename: uploaded_files.filename,
+        mimeType: uploaded_files.mime_type,
+        storageKey: uploaded_files.storage_key,
+      })
+      .from(uploaded_files)
+      .where(
+        and(eq(uploaded_files.id, docId), eq(uploaded_files.user_id, userId)),
+      )
+      .limit(1);
+    return row;
   },
 
   async countDocumentsOwned(userId: number) {

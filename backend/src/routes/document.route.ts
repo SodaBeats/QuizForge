@@ -14,6 +14,12 @@ const router = express.Router();
 
 router.use(verifyToken, verifyTeacher);
 
+// Fallback half of the Content-Disposition header: HTTP headers must be
+// ASCII, so non-ASCII bytes become '_' (the UTF-8 form rides in filename*).
+function asciiFilename(name: string): string {
+  return name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+}
+
 router.get('/', userBasedRateLimiter(5, 10), async (req, res, next) => {
   const limit = Number(req.query.limit) || 20;
   const offset = Number(req.query.offset) || 0;
@@ -80,10 +86,9 @@ router.get(
       return res.status(400).json({ error: 'document ID is required' });
     }
     try {
-      const [row] = await UploadedFilesRepository.getDocInfoByOwner(
+      const row = await UploadedFilesRepository.getDocStorageInfo(
         docIdNum,
         req.user.id,
-        1,
       );
 
       if (!row) {
@@ -97,7 +102,25 @@ router.get(
 
       const fileBlob = await b2.send(command);
 
-      return res.status(200).json({ success: true, fileBlob });
+      if (!fileBlob.Body) {
+        return res.status(404).json({ error: 'file content not found' });
+      }
+
+      // Buffered (not streamed) on purpose: uploads are capped at 5 MB and
+      // buffering lets every failure still answer with a JSON error.
+      const bytes = Buffer.from(await fileBlob.Body.transformToByteArray());
+
+      const contentType =
+        row.mimeType || fileBlob.ContentType || 'application/octet-stream';
+      res.setHeader('Content-Type', contentType);
+      // The viewer reads the body via fetch; `inline` also keeps a direct
+      // browser open rendering in-tab. Non-ASCII names go in filename*.
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${asciiFilename(row.filename)}"; filename*=UTF-8''${encodeURIComponent(row.filename)}`,
+      );
+
+      return res.status(200).send(bytes);
     } catch (err) {
       return next(err);
     }
@@ -113,10 +136,9 @@ router.delete('/:id', userBasedRateLimiter(3, 10), async (req, res, next) => {
       .json({ success: false, message: 'Document ID is required' });
   }
   try {
-    const [row] = await UploadedFilesRepository.getDocInfoByOwner(
+    const row = await UploadedFilesRepository.getDocStorageInfo(
       docIdNum,
       req.user.id,
-      1,
     );
 
     if (!row)

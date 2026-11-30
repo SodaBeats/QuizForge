@@ -1,30 +1,55 @@
+import { lazy, Suspense, useState } from "react";
 import { Spinner } from "../../../components/ui/Spinner";
-import { useDocumentContent } from "../../documents/api/queries.js";
+import {
+  useDocumentContent,
+  useDocumentDownload,
+} from "../../documents/api/queries.js";
 import { NoFileIcon } from "./NoFileIcon";
 import { TokenUsageLine } from "./TokenUsageLine";
 
+const PdfDocumentViewer = lazy(() => import("./PdfDocumentViewer.jsx"));
+const DocxDocumentViewer = lazy(() => import("./DocxDocumentViewer.jsx"));
+
+const getPreviewType = (mimeType) => {
+  const normalizedType = mimeType?.split(";")[0].trim().toLowerCase();
+  if (normalizedType === "application/pdf") return "pdf";
+  if (
+    normalizedType ===
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    return "docx";
+  }
+  return null;
+};
+
 // MAIN COMPONENT -------------------------------------------------------------
 export function FileViewer({ selectedFile }) {
-  const { data, isFetching, error } = useDocumentContent(selectedFile?.id);
+  return (
+    <FileViewerPanel
+      key={selectedFile?.id ?? "no-file"}
+      selectedFile={selectedFile}
+    />
+  );
+}
 
-  if (isFetching) {
-    return (
-      <div className="flex-1 min-h-0 ml-0 mr-3 my-3 flex flex-col font-body rounded-lg bg-surface overflow-hidden border border-accent">
-        <div className="p-3.5 bg-ink border-b border-muted/20 flex justify-between items-start gap-3">
-          <div>
-            <h2 className="text-sm font-display font-semibold text-inkondark">
-              {selectedFile ? selectedFile.name : "File viewer"}
-            </h2>
-            <p className="text-xs text-muted mt-0.5">PDF or text viewer</p>
-          </div>
-          <TokenUsageLine kind="embedding" />
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 file-viewer-scroll flex items-center justify-center">
-          <Spinner />
-        </div>
-      </div>
-    );
-  }
+function FileViewerPanel({ selectedFile }) {
+  const [isOriginalView, setIsOriginalView] = useState(false);
+  const { data, isFetching, error } = useDocumentContent(selectedFile?.id);
+  const downloadQuery = useDocumentDownload(selectedFile?.id, {
+    enabled: isOriginalView,
+  });
+
+  const selectedFilePreviewType = getPreviewType(selectedFile?.type);
+  const downloadedFilePreviewType = getPreviewType(downloadQuery.data?.mimeType);
+  const canToggleFileView =
+    selectedFilePreviewType !== null &&
+    (!downloadQuery.data || downloadedFilePreviewType !== null);
+  const showOriginalFile =
+    isOriginalView &&
+    (!downloadQuery.data || downloadedFilePreviewType !== null);
+  const isLoading = showOriginalFile
+    ? downloadQuery.isFetching
+    : isFetching;
 
   return (
     <div className="flex-1 min-h-0 ml-0 mr-3 my-3 flex flex-col font-body rounded-lg bg-surface overflow-hidden border border-accent">
@@ -33,16 +58,60 @@ export function FileViewer({ selectedFile }) {
           <h2 className="text-sm font-display font-semibold text-inkondark">
             {selectedFile ? selectedFile.name : "File viewer"}
           </h2>
-          <p className="text-xs text-muted mt-0.5">PDF or text viewer</p>
+          <p className="text-xs text-muted mt-0.5">
+            {showOriginalFile ? "Original file" : "Extracted text"}
+          </p>
         </div>
-        <TokenUsageLine kind="embedding" />
+        <div className="flex items-start gap-3">
+          {canToggleFileView && (
+            <button
+              type="button"
+              aria-pressed={showOriginalFile}
+              onClick={() => setIsOriginalView((current) => !current)}
+              className="shrink-0 rounded-md border border-muted/20 px-2 py-1 text-xs text-inkondark hover:bg-muted/20"
+            >
+              {showOriginalFile ? "Show extracted text" : "Show original file"}
+            </button>
+          )}
+          <TokenUsageLine kind="embedding" />
+        </div>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-4 file-viewer-scroll">
-        {error ? (
+        {isLoading ? (
+          <div
+            role="status"
+            aria-label="Loading file"
+            className="h-full flex items-center justify-center"
+          >
+            <Spinner />
+          </div>
+        ) : showOriginalFile && downloadQuery.isError ? (
+          <div role="alert" className="h-full flex items-center justify-center">
+            <div className="rounded-md bg-ink border border-red-400/50 px-5 py-4">
+              <p className="text-red-400 text-sm font-mono text-center">
+                {downloadQuery.error.message || "Failed to download this file"}
+              </p>
+            </div>
+          </div>
+        ) : showOriginalFile ? (
+          <Suspense
+            fallback={
+              <div className="h-full flex items-center justify-center">
+                <Spinner />
+              </div>
+            }
+          >
+            {downloadedFilePreviewType === "pdf" ? (
+              <PdfDocumentViewer file={downloadQuery.data.blob} />
+            ) : (
+              <DocxDocumentViewer file={downloadQuery.data.blob} />
+            )}
+          </Suspense>
+        ) : error ? (
           <div className="h-full flex items-center justify-center">
             <div className="rounded-md bg-ink border border-red-400/50 px-5 py-4">
               <p className="text-red-400 text-sm font-mono text-center">
-                Failed to load this file
+                {error.message || "Failed to load this file"}
               </p>
             </div>
           </div>

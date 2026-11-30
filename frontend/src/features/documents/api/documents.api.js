@@ -1,6 +1,12 @@
 /* Document list/content/upload network calls (Phase 2.3). */
 
-import { ApiError, apiRequest } from "../../../lib/api.js";
+import {
+  ApiError,
+  apiFetch,
+  apiRequest,
+  getApiErrorMessage,
+  parseApiBody,
+} from "../../../lib/api.js";
 
 export const documentsApi = {
   list(page = 0) {
@@ -23,6 +29,26 @@ export const documentsApi = {
     return apiRequest(`/api/documents/${id}`, {}, {
       fallbackMessage: "Failed to load this file",
     });
+  },
+
+  async download(id) {
+    const response = await apiFetch(`/api/documents/${id}/download`);
+
+    if (!response.ok) {
+      const payload = await parseApiBody(response);
+      throw new ApiError(
+        getApiErrorMessage(payload, "Failed to download this file"),
+        {
+          status: response.status,
+          payload,
+        },
+      );
+    }
+
+    return {
+      blob: await response.blob(),
+      mimeType: response.headers.get("content-type")?.split(";")[0].trim() || "",
+    };
   },
 
   async upload(file) {

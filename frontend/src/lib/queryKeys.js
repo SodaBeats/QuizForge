@@ -36,6 +36,7 @@ export const docKeys = {
   list: (page = 0) => [...docKeys.all, "list", page],
   allList: ["documents", "list", "all"],
   content: (id) => [...docKeys.all, "content", id],
+  download: (id) => [...docKeys.all, "download", id],
 };
 
 // Daily token budget: one cache for GET /api/token-usage, shared by the
