@@ -9,7 +9,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 export default function PdfDocumentViewer({ file }) {
   const containerRef = useRef(null);
-  const [pageWidth, setPageWidth] = useState(560);
+  const [containerWidth, setContainerWidth] = useState(560);
   const [pageCount, setPageCount] = useState(0);
   const [error, setError] = useState(null);
 
@@ -17,7 +17,7 @@ export default function PdfDocumentViewer({ file }) {
     if (!containerRef.current || typeof ResizeObserver === "undefined") return;
 
     const observer = new ResizeObserver(([entry]) => {
-      setPageWidth(
+      setContainerWidth(
         Math.max(1, Math.min(700, Math.floor(entry.contentRect.width))),
       );
     });
@@ -53,7 +53,7 @@ export default function PdfDocumentViewer({ file }) {
           <Page
             key={index + 1}
             pageNumber={index + 1}
-            width={pageWidth}
+            width={containerWidth}
             renderAnnotationLayer={false}
           />
         ))}
