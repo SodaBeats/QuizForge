@@ -17,7 +17,9 @@ export default function PdfDocumentViewer({ file }) {
     if (!containerRef.current || typeof ResizeObserver === "undefined") return;
 
     const observer = new ResizeObserver(([entry]) => {
-      setPageWidth(Math.max(240, Math.min(700, Math.floor(entry.contentRect.width))));
+      setPageWidth(
+        Math.max(1, Math.min(700, Math.floor(entry.contentRect.width))),
+      );
     });
     observer.observe(containerRef.current);
     return () => observer.disconnect();
@@ -34,7 +36,7 @@ export default function PdfDocumentViewer({ file }) {
   return (
     <div
       ref={containerRef}
-      className="flex min-w-0 flex-col items-center gap-4"
+      className="flex w-full min-w-0 flex-col items-center gap-4"
     >
       <Document
         file={file}
