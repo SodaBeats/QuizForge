@@ -56,11 +56,12 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: /Ilmari/ })).toBeInTheDocument();
   });
 
-  it("renders the navigation sidebar with all three sections", () => {
+  it("renders the navigation sidebar with all four sections", () => {
     renderPage();
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const navLinks = within(nav).getAllByRole("link");
     expect(navLinks.map((link) => link.textContent)).toEqual([
+      "Dashboard",
       "Exam Workstation",
       "Examinations",
       "Classes",

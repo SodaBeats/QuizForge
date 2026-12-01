@@ -22,7 +22,7 @@ const TONES = {
 
 export function Spinner({
   size = "md",
-  tone = "spinnergreen",
+  tone = "accent",
   className = "",
 }) {
   return (

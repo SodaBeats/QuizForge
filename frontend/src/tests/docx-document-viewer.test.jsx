@@ -23,7 +23,7 @@ describe("DocxDocumentViewer sizing", () => {
       expect.any(Blob),
       expect.any(HTMLDivElement),
       undefined,
-      { ignoreWidth: true },
+      { inWrapper: false },
     );
   });
 
@@ -50,7 +50,7 @@ describe("DocxDocumentViewer sizing", () => {
       nextFile,
       expect.any(HTMLDivElement),
       undefined,
-      { ignoreWidth: true },
+      { inWrapper: false },
     );
   });
 });
