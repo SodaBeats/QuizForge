@@ -65,15 +65,19 @@ function FileViewerPanel({ selectedFile }) {
         <div className="flex flex-col items-end gap-2 shrink-0">
           <TokenUsageLine kind="embedding" />
           {canToggleFileView && (
-            <div className="flex gap-1" role="group" aria-label="File view">
+            <div
+              className="flex rounded-md border border-muted divide-x divide-muted overflow-hidden"
+              role="group"
+              aria-label="File view"
+            >
               <button
                 type="button"
                 aria-pressed={!showOriginalFile}
                 onClick={() => setIsOriginalView(false)}
-                className={`rounded-md px-3 py-1 text-xs font-body transition-colors ${
+                className={`px-3 py-1 text-xs font-body transition-colors ${
                   !showOriginalFile
                     ? "bg-accent text-inkondark font-medium"
-                    : "text-muted hover:bg-mutedteal hover:text-inkondark"
+                    : "text-muted hover:bg-darkslate hover:text-inkondark"
                 }`}
               >
                 Extracted text
@@ -82,10 +86,10 @@ function FileViewerPanel({ selectedFile }) {
                 type="button"
                 aria-pressed={showOriginalFile}
                 onClick={() => setIsOriginalView(true)}
-                className={`rounded-md px-3 py-1 text-xs font-body transition-colors ${
+                className={`px-3 py-1 text-xs font-body transition-colors ${
                   showOriginalFile
                     ? "bg-accent text-inkondark font-medium"
-                    : "text-muted hover:bg-mutedteal hover:text-inkondark"
+                    : "text-muted hover:bg-darkslate hover:text-inkondark"
                 }`}
               >
                 Original file
