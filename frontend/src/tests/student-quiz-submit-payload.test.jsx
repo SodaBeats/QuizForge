@@ -101,6 +101,7 @@ describe("StudentQuizPage submit", () => {
     expect(loadProgress(QUIZ_TOKEN).answers).toEqual({ "question-1": "b" });
 
     fireEvent.click(screen.getByRole("button", { name: "Submit Quiz" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Submit quiz" }));
 
     await waitFor(() =>
       expect(studentQuizApi.submit).toHaveBeenCalledTimes(1),

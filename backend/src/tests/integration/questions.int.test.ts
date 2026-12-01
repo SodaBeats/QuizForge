@@ -173,12 +173,12 @@ describe('GET /api/questions', () => {
     expect(res.status).toBe(400);
   });
 
-  it('404 - returns 404 when user is not the owner', async () => {
+  it('403 - rejects a student before exposing quiz ownership', async () => {
     const res = await request(app)
       .get(`/api/questions?quizId=${seededQuizId}`)
       .set(authHeader(studentToken));
 
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(403);
   });
 
   it('401 — rejects requests with no token', async () => {
