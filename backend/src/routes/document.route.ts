@@ -3,10 +3,22 @@ import { verifyToken } from '../middlewares/auth.middleware.js';
 import { verifyTeacher } from '../middlewares/teacherAuthz.middleware.js';
 import { userBasedRateLimiter } from '../middlewares/userBasedRateLimiter.middleware.js';
 import { UploadedFilesRepository } from '../repository/UploadedFilesRepository.js';
+import {
+  BUCKET_NAME,
+  getCommand,
+  b2,
+  delCommand,
+} from '../lib/bucketClient.js';
 
 const router = express.Router();
 
 router.use(verifyToken, verifyTeacher);
+
+// Fallback half of the Content-Disposition header: HTTP headers must be
+// ASCII, so non-ASCII bytes become '_' (the UTF-8 form rides in filename*).
+function asciiFilename(name: string): string {
+  return name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+}
 
 router.get('/', userBasedRateLimiter(5, 10), async (req, res, next) => {
   const limit = Number(req.query.limit) || 20;
@@ -65,26 +77,84 @@ router.get('/:id', userBasedRateLimiter(60, 60), async (req, res, next) => {
   }
 });
 
+router.get(
+  '/:id/download',
+  userBasedRateLimiter(10, 10),
+  async (req, res, next) => {
+    const docIdNum = Number(req.params.id);
+    if (!docIdNum) {
+      return res.status(400).json({ error: 'document ID is required' });
+    }
+    try {
+      const row = await UploadedFilesRepository.getDocStorageInfo(
+        docIdNum,
+        req.user.id,
+      );
+
+      if (!row) {
+        return res.status(404).json({ error: 'document not found' });
+      }
+
+      const command = getCommand({
+        Bucket: BUCKET_NAME,
+        Key: row.storageKey,
+      });
+
+      const fileBlob = await b2.send(command);
+
+      if (!fileBlob.Body) {
+        return res.status(404).json({ error: 'file content not found' });
+      }
+
+      // Buffered (not streamed) on purpose: uploads are capped at 5 MB and
+      // buffering lets every failure still answer with a JSON error.
+      const bytes = Buffer.from(await fileBlob.Body.transformToByteArray());
+
+      const contentType =
+        row.mimeType || fileBlob.ContentType || 'application/octet-stream';
+      res.setHeader('Content-Type', contentType);
+      // The viewer reads the body via fetch; `inline` also keeps a direct
+      // browser open rendering in-tab. Non-ASCII names go in filename*.
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${asciiFilename(row.filename)}"; filename*=UTF-8''${encodeURIComponent(row.filename)}`,
+      );
+
+      return res.status(200).send(bytes);
+    } catch (err) {
+      return next(err);
+    }
+  },
+);
+
 router.delete('/:id', userBasedRateLimiter(3, 10), async (req, res, next) => {
   const docIdNum = Number(req.params.id);
+
   if (!docIdNum) {
     return res
       .status(400)
-      .json({ success: false, message: 'Document ID required' });
+      .json({ success: false, message: 'Document ID is required' });
   }
   try {
-    const deletedFile = await UploadedFilesRepository.deleteDocByDocIdOwnerId(
+    const row = await UploadedFilesRepository.getDocStorageInfo(
       docIdNum,
       req.user.id,
     );
 
-    if (!deletedFile) {
+    if (!row)
       return res
         .status(404)
         .json({ success: false, message: 'Document not found' });
-    } else {
-      return res.status(200).json({ success: true });
-    }
+
+    const command = delCommand({ Bucket: BUCKET_NAME, Key: row.storageKey });
+    await b2.send(command);
+
+    await UploadedFilesRepository.deleteDocByDocIdOwnerId(
+      docIdNum,
+      req.user.id,
+    );
+
+    return res.status(200).json({ success: true });
   } catch (error) {
     return next(error);
   }

@@ -53,6 +53,7 @@ export function FileSection({
               id: doc.id,
               name: doc.title || String(doc.id),
               nickname: doc.title || String(doc.id),
+              type: doc.mimeType,
               content: null,
             },
           ],

@@ -19,6 +19,7 @@ import quizSubmitRoute from './routes/quizSubmit.route.js';
 import classesRoute from './routes/teacher-classes.route.js';
 import dashboardRoute from './routes/teacher-dashboards.route.js';
 import adminRoute from './routes/admin.route.js';
+import { isSdkServiceError } from './lib/bucketClient.js';
 
 const app = express();
 
@@ -76,6 +77,15 @@ app.use((err: AppError, req: Request, res: Response, next: NextFunction) => {
     }
   }
 
+  if (isSdkServiceError(err)) {
+    console.error(err);
+    return res.status(err.$metadata?.httpStatusCode || 500).json({
+      success: false,
+      error:
+        'Something went wrong with the file storage. Please try again later',
+    });
+  }
+
   if (err.code === 'INVALID_FILE_TYPE') {
     return res.status(400).json({ error: err.message });
   }
@@ -84,7 +94,7 @@ app.use((err: AppError, req: Request, res: Response, next: NextFunction) => {
   const status = err.status || 500;
   res.status(status).json({
     message: err.message || 'Internal Server Error',
-    error: err.message,
+    error: err.message || 'Internal Server Error',
   });
 });
 
