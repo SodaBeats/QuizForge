@@ -20,12 +20,25 @@ afterAll(async () => {
 
 describe('POST /auth/signup', () => {
 
-  it('503 — reports that signup is unavailable', async () => {
-    const res = await request(app).post('/auth/signup');
+  it('201 — creates a valid account', async () => {
+    const res = await request(app).post('/auth/signup').send({
+      first_name: 'Integration',
+      last_name: 'Teacher',
+      email: 'integration-teacher@test.com',
+      password: 'IntegrationPass1!',
+      role: 'teacher',
+    });
 
-    expect(res.status).toBe(503);
-    expect(res.body.success).toBe(false);
-    expect(res.body.message).toMatch(/signup is currently unavailable/i);
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.message).toMatch(/account created successfully/i);
+  });
+
+  it('400 — rejects an invalid signup payload', async () => {
+    const res = await request(app).post('/auth/signup').send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toBeDefined();
   });
 });
 

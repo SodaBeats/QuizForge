@@ -119,9 +119,10 @@ export const quizPatchInputValidator = [
 ];
 
 export function isStatusOnlyUpdate(body: Record<string, unknown>): boolean {
+  const keys = Object.keys(body);
   return (
-    Object.keys(body).length === 2 &&
     typeof body.status === 'string' &&
-    typeof body.id === 'number'
+    (keys.length === 1 ||
+      (keys.length === 2 && keys.includes('id') && typeof body.id === 'number'))
   );
 }
