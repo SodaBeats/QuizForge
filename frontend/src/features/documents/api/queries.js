@@ -26,3 +26,11 @@ export function useDocumentContent(id, { enabled = true } = {}) {
     enabled: Boolean(id) && enabled,
   });
 }
+
+export function useDocumentDownload(id, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: docKeys.download(id),
+    queryFn: () => documentsApi.download(id),
+    enabled: Boolean(id) && enabled,
+  });
+}

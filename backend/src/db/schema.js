@@ -21,7 +21,9 @@ export const uploaded_files = pgTable('uploaded_files', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   filename: varchar('filename', { length: 255 }).notNull(),
-  file_path: text('file_path').notNull(),
+  mime_type: varchar('mime_type', { length: 255 }).notNull(),
+  file_size: integer('file_size').notNull(),
+  storage_key: text('storage_key').notNull(),
   file_hash: varchar('file_hash', { length: 64 }).notNull(),
   extracted_text: text('extracted_text'),
   created_at: timestamp('created_at').defaultNow().notNull(),
@@ -158,8 +160,7 @@ export const attempt_answers_db = pgTable(
     created_at: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
-    // Speed up the dashboard query — you'll always filter by quiz_id
-    // when building the difficulty ranking
+    // Speed up the dashboard query
     index('attempt_answers_quiz_id_idx').on(table.quiz_id),
 
     // Speed up per-question aggregation
