@@ -15,6 +15,7 @@ import {
   loadProgress,
   saveProgress,
   clearAttempt,
+  markAttemptClosed,
   getQuestionTimeRemainingMs,
 } from "../lib/attemptStorage.js";
 
@@ -168,6 +169,7 @@ export function StudentQuizPage() {
 
   // src/pages/student/QuizAttempt.jsx (or wherever handleQuizSubmit lives)
   const handleQuizSubmit = async () => {
+    markAttemptClosed(attemptId);
     navigate("/student", { replace: true });
     try {
       await submitQuizMutation.mutateAsync({
@@ -202,6 +204,7 @@ export function StudentQuizPage() {
   };
 
   const deleteAttempt = () => {
+    markAttemptClosed(attemptId);
     deleteAttemptMutation.mutate(quizToken, {
       onSuccess: () => {
         clearAttempt({

@@ -39,7 +39,9 @@ beforeAll(async () => {
     .values({
       user_id: teacherId,
       filename: 'test_document.pdf',
-      file_path: '/fake/path/test_document.pdf',
+      mime_type: 'application/pdf',
+      file_size: 1024,
+      storage_key: 'test/test_document.pdf',
       file_hash: 'abc123hash',
       extracted_text: 'This is the extracted text from the test document.',
     })
@@ -144,7 +146,9 @@ describe('DELETE /api/documents/:id', () => {
       .values({
         user_id: teacherId,
         filename: 'to_be_deleted.pdf',
-        file_path: '/fake/path/to_be_deleted.pdf',
+        mime_type: 'application/pdf',
+        file_size: 512,
+        storage_key: 'test/to_be_deleted.pdf',
         file_hash: 'deletehash123',
         extracted_text: 'Delete me.',
       })

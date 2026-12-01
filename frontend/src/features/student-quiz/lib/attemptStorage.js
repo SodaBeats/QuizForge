@@ -76,16 +76,30 @@ export function markAttemptClosed(attemptId) {
   closedAttempts.add(String(attemptId));
 }
 
-export function getTimerStart({ attemptId, questionId }) {
+export function getTimerStart({
+  attemptId,
+  questionId,
+  timeLimit = 0,
+}) {
   if (!attemptId || !questionId) return Date.now();
 
   const key = timerKey(attemptId, questionId);
   try {
     const now = Date.now();
-    const parsedValue = Number(sessionStorage.getItem(key));
+    const savedValue = sessionStorage.getItem(key);
+    const parsedValue = Number(savedValue);
+    const maxReasonableAge =
+      timeLimit > 0 ? timeLimit * 2 * 1000 : Number.POSITIVE_INFINITY;
+    const age = now - parsedValue;
 
     // A valid saved start time: reuse it, never overwrite it
-    if (Number.isFinite(parsedValue) && parsedValue > 0 && parsedValue <= now) {
+    if (
+      savedValue !== null &&
+      Number.isFinite(parsedValue) &&
+      parsedValue > 0 &&
+      parsedValue <= now &&
+      age <= maxReasonableAge
+    ) {
       return parsedValue;
     }
 
@@ -130,11 +144,10 @@ export function getQuestionTimeRemainingMs({
 // Removes everything this attempt owns — progress plus every per-question
 // timer key, deleted directly via questionIds. No iteration over storage.
 export function clearAttempt({ quizToken, attemptId, questionIds = [] }) {
-  markAttemptClosed(attemptId);
-  if (!attemptId) return;
   try {
     sessionStorage.removeItem(progressKey(quizToken));
 
+    if (!attemptId) return;
     for (const questionId of questionIds) {
       sessionStorage.removeItem(timerKey(attemptId, questionId));
     }
