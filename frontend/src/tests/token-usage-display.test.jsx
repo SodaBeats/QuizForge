@@ -103,9 +103,11 @@ describe("FileViewer — original file preview", () => {
     expect(await screen.findByText("Extracted document text")).toBeInTheDocument();
     expect(download).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show original file" }));
-    expect(await screen.findByRole("button", { name: "Show extracted text" }))
-      .toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Original file" }));
+    expect(screen.getByRole("button", { name: "Original file" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(download).toHaveBeenCalledWith(selectedPdf.id);
     expect(await screen.findByText("PDF preview")).toBeInTheDocument();
   });
@@ -129,7 +131,7 @@ describe("FileViewer — original file preview", () => {
         }}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Show original file" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Original file" }));
 
     expect(await screen.findByText("DOCX preview")).toBeInTheDocument();
   });
@@ -146,7 +148,7 @@ describe("FileViewer — original file preview", () => {
     );
 
     renderWithClient(<FileViewer selectedFile={selectedPdf} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Show original file" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Original file" }));
 
     expect(await screen.findByRole("status", { name: "Loading file" }))
       .toBeInTheDocument();
@@ -165,10 +167,10 @@ describe("FileViewer — original file preview", () => {
     );
 
     renderWithClient(<FileViewer selectedFile={selectedPdf} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Show original file" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Original file" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Download failed");
-    fireEvent.click(screen.getByRole("button", { name: "Show extracted text" }));
+    fireEvent.click(screen.getByRole("button", { name: "Extracted text" }));
     expect(screen.getByText("Extracted document text")).toBeInTheDocument();
   });
 
@@ -182,11 +184,11 @@ describe("FileViewer — original file preview", () => {
     });
 
     renderWithClient(<FileViewer selectedFile={selectedPdf} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Show original file" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Original file" }));
 
     expect(await screen.findByText("Extracted document text")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Show original file" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Show extracted text" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Original file" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Extracted text" })).toBeNull();
   });
 });
 

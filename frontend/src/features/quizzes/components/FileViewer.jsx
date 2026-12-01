@@ -62,18 +62,36 @@ function FileViewerPanel({ selectedFile }) {
             {showOriginalFile ? "Original file" : "Extracted text"}
           </p>
         </div>
-        <div className="flex items-start gap-3">
-          {canToggleFileView && (
-            <button
-              type="button"
-              aria-pressed={showOriginalFile}
-              onClick={() => setIsOriginalView((current) => !current)}
-              className="shrink-0 rounded-md border border-muted/20 px-2 py-1 text-xs text-inkondark hover:bg-muted/20"
-            >
-              {showOriginalFile ? "Show extracted text" : "Show original file"}
-            </button>
-          )}
+        <div className="flex flex-col items-end gap-2 shrink-0">
           <TokenUsageLine kind="embedding" />
+          {canToggleFileView && (
+            <div className="flex gap-1" role="group" aria-label="File view">
+              <button
+                type="button"
+                aria-pressed={!showOriginalFile}
+                onClick={() => setIsOriginalView(false)}
+                className={`rounded-md px-3 py-1 text-xs font-body transition-colors ${
+                  !showOriginalFile
+                    ? "bg-accent text-inkondark font-medium"
+                    : "text-muted hover:bg-mutedteal hover:text-inkondark"
+                }`}
+              >
+                Extracted text
+              </button>
+              <button
+                type="button"
+                aria-pressed={showOriginalFile}
+                onClick={() => setIsOriginalView(true)}
+                className={`rounded-md px-3 py-1 text-xs font-body transition-colors ${
+                  showOriginalFile
+                    ? "bg-accent text-inkondark font-medium"
+                    : "text-muted hover:bg-mutedteal hover:text-inkondark"
+                }`}
+              >
+                Original file
+              </button>
+            </div>
+          )}
         </div>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-4 file-viewer-scroll">
