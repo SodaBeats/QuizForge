@@ -192,7 +192,10 @@ function FileViewerPanel({ selectedFile }) {
                   zoom={zoom}
                 />
               ) : (
-                <DocxDocumentViewer file={downloadQuery.data.blob} />
+                <DocxDocumentViewer
+                  file={downloadQuery.data.blob}
+                  zoom={zoom}
+                />
               )}
             </Suspense>
           ) : error ? (
