@@ -7,7 +7,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
-export default function PdfDocumentViewer({ file }) {
+export default function PdfDocumentViewer({ file, zoom = 1 }) {
   const containerRef = useRef(null);
   const [containerWidth, setContainerWidth] = useState(560);
   const [pageCount, setPageCount] = useState(0);
@@ -36,7 +36,12 @@ export default function PdfDocumentViewer({ file }) {
   return (
     <div
       ref={containerRef}
-      className="flex w-full min-w-0 flex-col items-center gap-4"
+      // When zoomed past 100%, align left so overflow stays reachable —
+      // centered flex children that overflow can't be scrolled back into
+      // view from their left edge.
+      className={`flex w-full min-w-0 flex-col gap-4 ${
+        zoom > 1 ? "items-start" : "items-center"
+      }`}
     >
       <Document
         file={file}
@@ -53,7 +58,7 @@ export default function PdfDocumentViewer({ file }) {
           <Page
             key={index + 1}
             pageNumber={index + 1}
-            width={containerWidth}
+            width={Math.round(containerWidth * zoom)}
             renderAnnotationLayer={false}
           />
         ))}

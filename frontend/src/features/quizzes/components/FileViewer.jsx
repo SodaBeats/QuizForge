@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Spinner } from "../../../components/ui/Spinner";
 import {
   useDocumentContent,
@@ -9,6 +9,13 @@ import { TokenUsageLine } from "./TokenUsageLine";
 
 const PdfDocumentViewer = lazy(() => import("./PdfDocumentViewer.jsx"));
 const DocxDocumentViewer = lazy(() => import("./DocxDocumentViewer.jsx"));
+
+// Zoom ladder for the original-file previews (percent). One ctrl+wheel
+// gesture steps exactly one entry (see the wheel effect below).
+const ZOOM_STEPS = [50, 75, 100, 125, 150, 200, 300];
+const DEFAULT_ZOOM_INDEX = ZOOM_STEPS.indexOf(100);
+const ZOOM_STEP_THRESHOLD = 40; // accumulated deltaY needed to step
+const ZOOM_STEP_LOCK_MS = 200; // min gap between steps → one step per gesture
 
 const getPreviewType = (mimeType) => {
   const normalizedType = mimeType?.split(";")[0].trim().toLowerCase();
@@ -34,6 +41,8 @@ export function FileViewer({ selectedFile }) {
 
 function FileViewerPanel({ selectedFile }) {
   const [isOriginalView, setIsOriginalView] = useState(false);
+  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  const scrollBodyRef = useRef(null);
   const { data, isFetching, error } = useDocumentContent(selectedFile?.id);
   const downloadQuery = useDocumentDownload(selectedFile?.id, {
     enabled: isOriginalView,
@@ -50,6 +59,45 @@ function FileViewerPanel({ selectedFile }) {
   const isLoading = showOriginalFile
     ? downloadQuery.isFetching
     : isFetching;
+
+  const zoomLevel = ZOOM_STEPS[zoomIndex];
+  const zoom = zoomLevel / 100;
+
+  // Ctrl/Cmd + wheel zooms the original-file preview one ladder step per
+  // gesture. React attaches onWheel passively, so this must be a native
+  // non-passive listener to preventDefault() and stop the browser's own
+  // ctrl+wheel page zoom. Plain wheel keeps scrolling normally (early return
+  // without preventDefault).
+  useEffect(() => {
+    const body = scrollBodyRef.current;
+    if (!body || !showOriginalFile) return;
+
+    let accumulated = 0;
+    let lastStepAt = 0;
+
+    const onWheel = (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+
+      const now = Date.now();
+      if (now - lastStepAt < ZOOM_STEP_LOCK_MS) {
+        accumulated = 0;
+        return;
+      }
+      accumulated += event.deltaY;
+      if (Math.abs(accumulated) < ZOOM_STEP_THRESHOLD) return;
+
+      const direction = accumulated > 0 ? -1 : 1; // scroll up = zoom in
+      accumulated = 0;
+      lastStepAt = now;
+      setZoomIndex((current) =>
+        Math.min(ZOOM_STEPS.length - 1, Math.max(0, current + direction)),
+      );
+    };
+
+    body.addEventListener("wheel", onWheel, { passive: false });
+    return () => body.removeEventListener("wheel", onWheel);
+  }, [showOriginalFile]);
 
   return (
     <div className="flex-1 min-h-0 ml-0 mr-3 my-3 flex flex-col font-body rounded-lg bg-surface overflow-hidden border border-accent">
@@ -98,59 +146,78 @@ function FileViewerPanel({ selectedFile }) {
           )}
         </div>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 file-viewer-scroll">
-        {isLoading ? (
+      <div className="relative flex-1 min-h-0">
+        {showOriginalFile && zoomLevel !== 100 && (
           <div
-            role="status"
-            aria-label="Loading file"
-            className="h-full flex items-center justify-center"
+            aria-label={`Zoom ${zoomLevel}%`}
+            className="absolute top-3 right-3 z-10 rounded-md border border-muted bg-specialsurface px-2 py-0.5 text-xs font-body text-inkondark"
           >
-            <Spinner />
-          </div>
-        ) : showOriginalFile && downloadQuery.isError ? (
-          <div role="alert" className="h-full flex items-center justify-center">
-            <div className="rounded-md bg-ink border border-red-400/50 px-5 py-4">
-              <p className="text-red-400 text-sm font-mono text-center">
-                {downloadQuery.error.message || "Failed to download this file"}
-              </p>
-            </div>
-          </div>
-        ) : showOriginalFile ? (
-          <Suspense
-            fallback={
-              <div className="h-full flex items-center justify-center">
-                <Spinner />
-              </div>
-            }
-          >
-            {downloadedFilePreviewType === "pdf" ? (
-              <PdfDocumentViewer file={downloadQuery.data.blob} />
-            ) : (
-              <DocxDocumentViewer file={downloadQuery.data.blob} />
-            )}
-          </Suspense>
-        ) : error ? (
-          <div className="h-full flex items-center justify-center">
-            <div className="rounded-md bg-ink border border-red-400/50 px-5 py-4">
-              <p className="text-red-400 text-sm font-mono text-center">
-                {error.message || "Failed to load this file"}
-              </p>
-            </div>
-          </div>
-        ) : data?.content ? (
-          <div className="font-body text-inkondark text-sm sm:text-[15px] whitespace-pre-wrap leading-[1.8] break-words">
-            {data.content}
-          </div>
-        ) : (
-          <div className="h-full flex items-center justify-center">
-            <div className="text-center">
-              <NoFileIcon />
-              <p className="text-inkondark text-sm font-mono">
-                No file selected
-              </p>
-            </div>
+            {zoomLevel}%
           </div>
         )}
+        <div
+          ref={scrollBodyRef}
+          className="h-full overflow-y-auto p-4 file-viewer-scroll"
+        >
+          {isLoading ? (
+            <div
+              role="status"
+              aria-label="Loading file"
+              className="h-full flex items-center justify-center"
+            >
+              <Spinner />
+            </div>
+          ) : showOriginalFile && downloadQuery.isError ? (
+            <div
+              role="alert"
+              className="h-full flex items-center justify-center"
+            >
+              <div className="rounded-md bg-ink border border-red-400/50 px-5 py-4">
+                <p className="text-red-400 text-sm font-mono text-center">
+                  {downloadQuery.error.message || "Failed to download this file"}
+                </p>
+              </div>
+            </div>
+          ) : showOriginalFile ? (
+            <Suspense
+              fallback={
+                <div className="h-full flex items-center justify-center">
+                  <Spinner />
+                </div>
+              }
+            >
+              {downloadedFilePreviewType === "pdf" ? (
+                <PdfDocumentViewer
+                  file={downloadQuery.data.blob}
+                  zoom={zoom}
+                />
+              ) : (
+                <DocxDocumentViewer file={downloadQuery.data.blob} />
+              )}
+            </Suspense>
+          ) : error ? (
+            <div className="h-full flex items-center justify-center">
+              <div className="rounded-md bg-ink border border-red-400/50 px-5 py-4">
+                <p className="text-red-400 text-sm font-mono text-center">
+                  {error.message || "Failed to load this file"}
+                </p>
+              </div>
+            </div>
+          ) : data?.content ? (
+            <div className="font-body text-inkondark text-sm sm:text-[15px] whitespace-pre-wrap leading-[1.8] break-words">
+              {data.content}
+            </div>
+          ) : (
+            <div className="h-full flex items-center justify-center">
+              <div className="text-center">
+                <NoFileIcon />
+                <p className="text-inkondark text-sm font-mono">
+                  No file selected
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
