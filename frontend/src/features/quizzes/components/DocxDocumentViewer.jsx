@@ -72,7 +72,13 @@ export default function DocxDocumentViewer({ file, zoom = 1 }) {
     <>
       <div
         ref={containerRef}
-        className="w-full min-w-0 overflow-x-auto [&_section]:mx-auto [&_section]:mb-4 [&_section]:bg-white [&_section]:shadow"
+        // When zoomed, overflow must propagate to FileViewer's scroll body
+        // (overflow-y-auto computes overflow-x to auto) so drag panning can
+        // move both axes on one element. At 100% the inner horizontal
+        // scrollbar behaves exactly as before.
+        className={`w-full min-w-0 ${
+          zoom > 1 ? "overflow-visible" : "overflow-x-auto"
+        } [&_section]:mx-auto [&_section]:mb-4 [&_section]:bg-white [&_section]:shadow`}
       />
       {error && (
         <p role="alert" className="text-center text-sm text-red-400">

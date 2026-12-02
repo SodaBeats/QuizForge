@@ -42,7 +42,9 @@ export function FileViewer({ selectedFile }) {
 function FileViewerPanel({ selectedFile }) {
   const [isOriginalView, setIsOriginalView] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  const [isPanning, setIsPanning] = useState(false);
   const scrollBodyRef = useRef(null);
+  const panStartRef = useRef({ x: 0, y: 0 });
   const { data, isFetching, error } = useDocumentContent(selectedFile?.id);
   const downloadQuery = useDocumentDownload(selectedFile?.id, {
     enabled: isOriginalView,
@@ -98,6 +100,32 @@ function FileViewerPanel({ selectedFile }) {
     body.addEventListener("wheel", onWheel, { passive: false });
     return () => body.removeEventListener("wheel", onWheel);
   }, [showOriginalFile]);
+
+  // Click-and-hold drag panning, only above 100% zoom. Native scroll bounds
+  // provide the clamp to content edges for free. Pointer capture keeps the
+  // move/up events flowing even when the pointer leaves the panel. Touch is
+  // excluded: native touch scrolling already pans the content (with momentum).
+  const handlePointerDown = (event) => {
+    if (zoom <= 1 || event.button !== 0 || event.pointerType === "touch") return;
+    event.preventDefault(); // blocks text-selection start (trade-off #1)
+    panStartRef.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setIsPanning(true);
+  };
+
+  const handlePointerMove = (event) => {
+    if (!isPanning) return;
+    const body = scrollBodyRef.current;
+    if (!body) return;
+    const { x, y } = panStartRef.current;
+    body.scrollLeft -= event.clientX - x;
+    body.scrollTop -= event.clientY - y;
+    panStartRef.current = { x: event.clientX, y: event.clientY };
+  };
+
+  const handlePointerUp = () => {
+    setIsPanning(false);
+  };
 
   return (
     <div className="flex-1 min-h-0 ml-0 mr-3 my-3 flex flex-col font-body rounded-lg bg-surface overflow-hidden border border-accent">
@@ -157,7 +185,13 @@ function FileViewerPanel({ selectedFile }) {
         )}
         <div
           ref={scrollBodyRef}
-          className="h-full overflow-y-auto p-4 file-viewer-scroll"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className={`h-full overflow-y-auto p-4 file-viewer-scroll${
+            zoom > 1 ? " cursor-grab" : ""
+          }${isPanning ? " cursor-grabbing select-none" : ""}`}
         >
           {isLoading ? (
             <div
