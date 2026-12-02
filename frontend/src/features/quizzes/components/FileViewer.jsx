@@ -101,6 +101,22 @@ function FileViewerPanel({ selectedFile }) {
     return () => body.removeEventListener("wheel", onWheel);
   }, [showOriginalFile]);
 
+  // Clicking a view toggle resets zoom (and scroll back to top-left), but
+  // only when the view actually changes — re-clicking the active toggle must
+  // not wipe the current zoom. File changes don't need a reset: FileViewer
+  // remounts the panel via its `key` prop.
+  const handleViewToggle = (showOriginal) => {
+    if (showOriginal !== isOriginalView) {
+      setZoomIndex(DEFAULT_ZOOM_INDEX);
+      const body = scrollBodyRef.current;
+      if (body) {
+        body.scrollTop = 0;
+        body.scrollLeft = 0;
+      }
+    }
+    setIsOriginalView(showOriginal);
+  };
+
   // Click-and-hold drag panning, only above 100% zoom. Native scroll bounds
   // provide the clamp to content edges for free. Pointer capture keeps the
   // move/up events flowing even when the pointer leaves the panel. Touch is
@@ -149,7 +165,7 @@ function FileViewerPanel({ selectedFile }) {
               <button
                 type="button"
                 aria-pressed={!showOriginalFile}
-                onClick={() => setIsOriginalView(false)}
+                onClick={() => handleViewToggle(false)}
                 className={`px-3 py-1 text-xs font-body transition-colors ${
                   !showOriginalFile
                     ? "bg-accent text-inkondark font-medium"
@@ -161,7 +177,7 @@ function FileViewerPanel({ selectedFile }) {
               <button
                 type="button"
                 aria-pressed={showOriginalFile}
-                onClick={() => setIsOriginalView(true)}
+                onClick={() => handleViewToggle(true)}
                 className={`px-3 py-1 text-xs font-body transition-colors ${
                   showOriginalFile
                     ? "bg-accent text-inkondark font-medium"
@@ -189,6 +205,7 @@ function FileViewerPanel({ selectedFile }) {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
+          onLostPointerCapture={handlePointerUp}
           className={`h-full overflow-y-auto p-4 file-viewer-scroll${
             zoom > 1 ? " cursor-grab" : ""
           }${isPanning ? " cursor-grabbing select-none" : ""}`}
