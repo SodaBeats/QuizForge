@@ -1,3 +1,8 @@
+const codeTypes = [
+  "code-explain-open-ended-objective",
+  "code-output-predict-open-ended-objective",
+];
+
 // --------------------------------------------------
 // SUB COMPONENT
 // --------------------------------------------------
@@ -38,12 +43,20 @@ export function StudentQuizWindow({
     );
 
   return (
-    <div className={`flex min-w-0 flex-1 flex-col bg-specialsurface text-inkondark lg:min-h-0 ${className}`}>
+    <div
+      className={`flex min-w-0 flex-1 flex-col bg-specialsurface text-inkondark lg:min-h-0 ${className}`}
+    >
       {/* Question Content */}
       <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-8 sm:px-8 lg:min-h-0 lg:pb-0">
         {/* Question Part */}
         <div className="flex min-h-32 flex-col justify-center border-b border-muted/20 py-4 pr-2 sm:py-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-          <h1 className="text-xl md:text-2xl font-medium leading-relaxed select-none text-inkondark text-center">
+          <h1
+            className={`text-xl md:text-2xl font-medium leading-relaxed select-none text-inkondark whitespace-pre-wrap ${
+              codeTypes.includes(question.questionType)
+                ? "font-mono text-left"
+                : "text-center"
+            }`}
+          >
             {question.questionText}
           </h1>
         </div>
