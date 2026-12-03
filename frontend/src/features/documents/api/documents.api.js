@@ -64,17 +64,37 @@ export const documentsApi = {
     const body = new FormData();
     body.append("file", file);
 
-    const result = await apiRequest(
-      "/api/upload",
-      { method: "POST", body },
-      { fallbackMessage: "Failed to upload file" },
-    );
+    let result;
+    try {
+      result = await apiRequest(
+        "/api/upload",
+        { method: "POST", body },
+        { fallbackMessage: "Failed to upload file" },
+      );
+    } catch (error) {
+      // 5xx / transport failures carry raw internals (e.g. the embedding
+      // provider's connection error) — swap in a generic message for the
+      // toast. status and payload are preserved so the caller's console.error
+      // still logs the real cause; 4xx (validation, authz, rate limit) keeps
+      // its specific message. apiFetch already logs transport errors itself.
+      const failed = !(error instanceof ApiError) || error.status >= 500;
+      if (failed) {
+        throw new ApiError("Failed to upload file", {
+          status: error instanceof ApiError ? error.status : 0,
+          payload: error instanceof ApiError ? error.payload : null,
+        });
+      }
+      throw error;
+    }
 
     // /api/upload answers 200 even for a handled extraction failure.
     if (result?.success === false) {
-      throw new ApiError("Failed to upload file", {
-        payload: result,
-      });
+      throw new ApiError(
+        result.error || result.message || "Failed to upload file",
+        {
+          payload: result,
+        },
+      );
     }
 
     return result;
