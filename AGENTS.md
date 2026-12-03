@@ -67,8 +67,8 @@ Prettier config sits at the repo root (`.prettierrc`: semi, tabWidth 2); no form
 - SQL: plain INNER JOINs silently drop zero-attempt records — use LEFT JOIN where absence is meaningful (see `QuizAttemptsRepository`).
 - Backend: `db.ts` has a `pool.on('error')` listener to survive Neon idle-connection errors — keep it if you touch pools.
 
-## Baseline at HEAD (re-verified 2026-12-02)
+## Baseline at HEAD (re-verified 2026-12-03)
 
 - Backend: `npx tsc --noEmit` ✓, `npm test` ✓ (**10 suites / 72 tests**), and `npm run test:int` ✓ (**8 suites / 109 tests**). The integration suite runs against the disposable Neon test database from `backend/.env.test` and resets it through `globalSetup`/`globalTeardown`. Expected logged errors for invalid credentials, suspended accounts, invalid AI URLs, and unavailable reasoning/summary services do not indicate failing tests.
-- Frontend: `npm run lint` ✓, `npm run build` ✓, and `npm test` ✓ (**35 files / 237 tests**). No pre-existing frontend failures remain. The 500 kB chunk warning is informational; there is no build failure.
+- Frontend: `npm run lint` ✓, `npm run build` ✓, and `npm test` ✓ (**36 files / 241 tests**). No pre-existing frontend failures remain. The 500 kB chunk warning is informational; there is no build failure.
 - If any of these fail before you change something, that's new information — update this section.

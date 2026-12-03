@@ -32,20 +32,33 @@ router.post(
       return res.status(400).json({ message: 'No file provided' });
     }
 
+    // Dev/test: skip the bucket round-trip entirely — extractText only reads
+    // the in-memory buffer, so the upload is pure overhead there. storage_key
+    // is NOT NULL, so a placeholder marks rows whose original was never stored.
+    // ('localTest' is what backend/.env.test sets; loadEnv.ts rewrites it to
+    // 'development' during jest runs.)
+    const bypassBucket = ['development', 'test', 'localTest'].includes(
+      process.env.NODE_ENV ?? '',
+    );
+
     const ext = path.extname(file.originalname);
-    const key = `uploads/${req.user.id}/${crypto.randomUUID()}${ext}`;
+    const key = bypassBucket
+      ? 'dev/not-uploaded'
+      : `uploads/${req.user.id}/${crypto.randomUUID()}${ext}`;
     let uploaded = false;
 
     try {
-      const command = new PutObjectCommand({
-        Bucket: BUCKET_NAME,
-        Key: key,
-        Body: file.buffer,
-        ContentType: file.mimetype,
-      });
+      if (!bypassBucket) {
+        const command = new PutObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: key,
+          Body: file.buffer,
+          ContentType: file.mimetype,
+        });
 
-      await b2.send(command);
-      uploaded = true;
+        await b2.send(command);
+        uploaded = true;
+      }
 
       const fileObj = {
         buffer: file.buffer,
