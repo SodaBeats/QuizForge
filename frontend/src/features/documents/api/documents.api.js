@@ -20,15 +20,23 @@ export const documentsApi = {
   },
 
   listAll() {
-    return apiRequest("/api/documents", {}, {
-      fallbackMessage: "Failed to fetch documents",
-    });
+    return apiRequest(
+      "/api/documents",
+      {},
+      {
+        fallbackMessage: "Failed to fetch documents",
+      },
+    );
   },
 
   content(id) {
-    return apiRequest(`/api/documents/${id}`, {}, {
-      fallbackMessage: "Failed to load this file",
-    });
+    return apiRequest(
+      `/api/documents/${id}`,
+      {},
+      {
+        fallbackMessage: "Failed to load this file",
+      },
+    );
   },
 
   async download(id) {
@@ -47,7 +55,8 @@ export const documentsApi = {
 
     return {
       blob: await response.blob(),
-      mimeType: response.headers.get("content-type")?.split(";")[0].trim() || "",
+      mimeType:
+        response.headers.get("content-type")?.split(";")[0].trim() || "",
     };
   },
 
@@ -63,7 +72,7 @@ export const documentsApi = {
 
     // /api/upload answers 200 even for a handled extraction failure.
     if (result?.success === false) {
-      throw new ApiError(result.error || "Failed to upload file", {
+      throw new ApiError("Failed to upload file", {
         payload: result,
       });
     }

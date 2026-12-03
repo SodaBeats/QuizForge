@@ -52,8 +52,7 @@ export function AuthProvider({ children }) {
       setUserInfo(data.user);
 
       return data.accessToken; //return the new token for the interceptor
-    } catch (error) {
-      console.error("Silent refresh failed", error);
+    } catch {
       setToken(null);
       // Session check failed: park the user on /login. Carry where they were
       // (deep-link or mid-session expiry) in state.from so LoginPage can send

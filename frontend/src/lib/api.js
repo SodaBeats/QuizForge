@@ -30,11 +30,11 @@ export function getApiErrorMessage(
   if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
     return payload.errors.map((e) => e.msg).join(", ");
   }
-  if (typeof payload?.message === "string" && payload.message) {
-    return payload.message;
-  }
   if (typeof payload?.error === "string" && payload.error) {
     return payload.error;
+  }
+  if (typeof payload?.message === "string" && payload.message) {
+    return payload.message;
   }
   return fallback;
 }
@@ -157,11 +157,7 @@ export function apiFetch(path, options) {
  * High-level fetch: parsed JSON (or null for 204), `ApiError` on !ok.
  * Feature API modules should use this, not `fetch`/`apiFetch` directly.
  */
-export async function apiRequest(
-  path,
-  options = {},
-  { fallbackMessage } = {},
-) {
+export async function apiRequest(path, options = {}, { fallbackMessage } = {}) {
   const response = await apiFetch(path, options);
   const payload = await parseApiBody(response);
 
