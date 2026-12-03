@@ -31,12 +31,24 @@ router.post(
   userBasedRateLimiter(5, 5),
   questionInputValidator,
   async (req: Request, res: Response, next: NextFunction) => {
-    const quizIdNum = Number(req.body.quizId);
+    const quizIdNum = Number(req.body?.quizId);
+    const timeLimit = Number(req.body?.timeLimit);
+    const questionText = req.body?.questionText;
+
     if (Number.isNaN(quizIdNum)) {
       return res
         .status(400)
         .json({ success: false, message: 'Invalid quiz id' });
     }
+
+    if (!questionText)
+      return res
+        .status(400)
+        .json({ success: false, message: 'Question text is required' });
+    if (!timeLimit || timeLimit < 1)
+      return res
+        .status(400)
+        .json({ success: false, message: 'Time limit is required' });
 
     try {
       //checks if quiz exists and is owned by owner.
@@ -89,12 +101,22 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
   let parsedQuestions;
   let contextString;
 
-  if (!questionType || !timeLimit || !quizId || !questionAmount) {
+  if (!questionType || !quizId || !questionAmount) {
     return res.status(400).json({
       success: false,
       message: 'Incomplete data',
     });
   }
+  if (!timeLimit || timeLimit < 1)
+    return res
+      .status(400)
+      .json({ success: false, message: 'Time limit is required' });
+
+  if (questionAmount > 10)
+    return res.status(400).json({
+      success: false,
+      message: 'Current question generation limit is 10',
+    });
 
   const questionsRuleset = rulesetProvider(questionType);
 
