@@ -72,11 +72,10 @@ export function GenerateSettingsPanel({
           onChange={(e) =>
             setGenerateOptions({
               ...generateOptions,
-              questionAmount: Number(e.target.value) || 5,
+              questionAmount: Number(e.target.value),
             })
           }
           className={inputClass}
-          min="1"
           max="10"
           placeholder="Enter number of questions"
         />
@@ -89,11 +88,10 @@ export function GenerateSettingsPanel({
           onChange={(e) =>
             setGenerateOptions({
               ...generateOptions,
-              timeLimit: Number(e.target.value) || 60,
+              timeLimit: Number(e.target.value),
             })
           }
           className={inputClass}
-          min="0"
           placeholder="Enter time in seconds"
         />
       </>

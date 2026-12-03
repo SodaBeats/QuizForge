@@ -107,6 +107,11 @@ export function QuestionEditor({
       return;
     }
 
+    if (manualQuestion.timeLimit < 1) {
+      toast.error("Time limit is required");
+      return;
+    }
+
     try {
       await createQuestion.mutateAsync(manualQuestion);
       toast.success("Question Added!");

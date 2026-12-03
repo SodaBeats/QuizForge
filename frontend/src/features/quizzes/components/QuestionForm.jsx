@@ -91,11 +91,10 @@ export function QuestionForm({
                 onChange={(e) =>
                   setQuestion({
                     ...question,
-                    timeLimit: Number(e.target.value) || 20,
+                    timeLimit: Number(e.target.value),
                   })
                 }
                 className={inputClass}
-                min="0"
                 placeholder="Enter time in seconds"
               />
             </div>
@@ -126,11 +125,10 @@ export function QuestionForm({
               onChange={(e) =>
                 setQuestion({
                   ...question,
-                  timeLimit: Number(e.target.value) || 20,
+                  timeLimit: Number(e.target.value),
                 })
               }
               className={inputClass}
-              min="0"
               placeholder="Enter time in seconds"
             />
           </div>
@@ -157,11 +155,10 @@ export function QuestionForm({
               onChange={(e) =>
                 setQuestion({
                   ...question,
-                  timeLimit: Number(e.target.value) || 60,
+                  timeLimit: Number(e.target.value),
                 })
               }
               className={inputClass}
-              min="0"
               placeholder="Enter time in seconds"
             />
           </div>
