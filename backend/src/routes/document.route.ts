@@ -21,14 +21,14 @@ function asciiFilename(name: string): string {
 }
 
 router.get('/', userBasedRateLimiter(5, 10), async (req, res, next) => {
-  const limit = Number(req.query.limit) || 20;
-  const offset = Number(req.query.offset) || 0;
+  const limit = req.query.limit === undefined ? 20 : Number(req.query.limit);
+  const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
   const MAX_LIMIT = 100;
 
   if (
-    isNaN(limit) ||
-    isNaN(offset) ||
-    limit < 0 ||
+    !Number.isInteger(limit) ||
+    !Number.isInteger(offset) ||
+    limit < 1 ||
     offset < 0 ||
     limit > MAX_LIMIT
   ) {

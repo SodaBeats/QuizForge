@@ -12,11 +12,33 @@
 //   a document to test GET and DELETE against.
 
 import request from 'supertest';
+import { jest } from '@jest/globals';
 import { eq } from 'drizzle-orm';
-import app from '../../server.js';
 import { db, pool } from '../../db/db.js';
 import { uploaded_files } from '../../db/schema.js';
-import { loginAs, authHeader, TEACHER_CREDS } from './setup/testHelpers.js';
+
+const bucketSendMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const deleteCommandMock = jest.fn(
+  (input: { Bucket: string; Key: string }) => input,
+);
+
+jest.unstable_mockModule('../../lib/bucketClient.js', () => ({
+  BUCKET_NAME: 'test-bucket',
+  b2: { send: bucketSendMock },
+  delCommand: deleteCommandMock,
+  getCommand: jest.fn(),
+  isSdkServiceError: () => false,
+}));
+
+const { default: app } = await import('../../server.js');
+const { loginAs, authHeader, TEACHER_CREDS } =
+  await import('./setup/testHelpers.js');
+
+beforeEach(() => {
+  bucketSendMock.mockReset();
+  bucketSendMock.mockResolvedValue({});
+  deleteCommandMock.mockClear();
+});
 
 // ── Shared state ─────────────────────────────────────────────────────────────
 let teacherToken: string;
@@ -91,15 +113,19 @@ describe('GET /api/documents', () => {
     { offset: 'abc', limit: '10' },
     { offset: '1', limit: 'abc' },
     { offset: 'abc', limit: 'xyz' },
-    { offset: '1', limit: 'undefined' },
-  ])('400 - rejects non-numeric pagination %o', async (query) => {
-    const res = await request(app)
-      .get('/api/documents')
-      .query(query)
-      .set(authHeader(teacherToken));
+    { offset: '1', limit: '' },
+    { offset: '10', limit: '200' },
+  ])(
+    '400 - rejects non-numeric pagination %o and limit over 100',
+    async (query) => {
+      const res = await request(app)
+        .get('/api/documents')
+        .query(query)
+        .set(authHeader(teacherToken));
 
-    expect(res.status).toBe(400);
-  });
+      expect(res.status).toBe(400);
+    },
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -179,6 +205,11 @@ describe('DELETE /api/documents/:id', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+    expect(deleteCommandMock).toHaveBeenCalledWith({
+      Bucket: 'test-bucket',
+      Key: 'test/to_be_deleted.pdf',
+    });
+    expect(bucketSendMock).toHaveBeenCalledTimes(1);
   });
 
   it('404 — returns 404 when trying to delete a non-existent document', async () => {
