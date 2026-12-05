@@ -79,11 +79,6 @@ function QuestionCard({ question }) {
     : isSkipped
       ? "Skipped"
       : options[question.chosenIndex];
-  const answeredTone = isSkipped
-    ? "text-amber-300"
-    : question.isCorrect
-      ? "text-accept"
-      : "text-red-300";
 
   return (
     <article className="rounded-md bg-darkslate border border-muted/20 p-3">
@@ -121,9 +116,7 @@ function QuestionCard({ question }) {
                 className={`flex items-center gap-2 text-xs ${tone}`}
               >
                 {question.type === "multiple-choice" && (
-                  <span className="w-4 shrink-0 font-medium">
-                    {"ABCD"[i]}.
-                  </span>
+                  <span className="w-4 shrink-0 font-medium">{"ABCD"[i]}.</span>
                 )}
                 <span>{option}</span>
                 {isCorrect && <span aria-label="correct answer">✓</span>}
@@ -144,7 +137,7 @@ function QuestionCard({ question }) {
       </p>
 
       <p className="mt-1 text-xs text-muted">
-        Answered: <span className={answeredTone}>{answered}</span>
+        Answered: <span className="text-inkondark">{answered}</span>
       </p>
 
       {question.remarks && (

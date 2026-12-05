@@ -7,36 +7,36 @@
    ========================================================================== */
 
 :root {
-  --color-orange-primary: var(--accent);
-  --color-orange-gradient-start: var(--accent);
-  --color-orange-gradient-end: var(--accent);
-  --color-orange-light: var(--accent);
-  --color-orange-border: var(--accent);
+  --color-orange-primary: var(--loginaccent);
+  --color-orange-gradient-start: var(--loginaccent);
+  --color-orange-gradient-end: var(--loginaccent);
+  --color-orange-light: var(--loginaccent);
+  --color-orange-border: var(--loginaccent);
 
   --color-page-bg-start: var(--coffeewhite);
   --color-page-bg-end: var(--coffeewhite);
 
   --color-paper-bg: var(--coffeewhite);
 
-  --color-board-dark: var(--specialsurface);
-  --color-board-darker: var(--ink);
+  --color-board-dark: var(--loginboard);
+  --color-board-darker: var(--loginboarddark);
 
   --color-board-brown: var(--clipboard);
   --color-board-brown-edge: var(--clipboardedge);
 
   --color-clip-metallic: var(--mutedonlight);
-  --color-backdrop-circle: var(--surface);
+  --color-backdrop-circle: var(--loginbackdrop);
 
-  --color-text-main: var(--ink);
+  --color-text-main: var(--logintext);
   --color-text-muted: var(--mutedonlight);
   --color-text-caption: var(--mutedonlight);
   --color-text-light: var(--mutedonlight);
 
   --color-input-bg: var(--logininput);
   --color-input-border: var(--logininputborder);
-  --color-input-focus: var(--warmorange);
-  --color-input-text: var(--ink);
-  --color-badge-bg: var(--specialsurface);
+  --color-input-focus: var(--loginaccent);
+  --color-input-text: var(--logintext);
+  --color-badge-bg: var(--loginboard);
 
   --font-family-main:
     "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -89,6 +89,7 @@ body {
   width: 100%;
   min-height: 100vh;
   background: var(--coffeewhite);
+  color-scheme: dark;
 
   display: flex;
   align-items: center;
@@ -278,7 +279,7 @@ body {
 }
 
 .brand-text .brand-name .highlight {
-  color: var(--accent);
+  color: var(--loginaccent);
 }
 
 .brand-text .brand-subtext {
@@ -303,7 +304,7 @@ body {
 
 .badge-icon {
   font-size: 1rem;
-  color: var(--inkondark);
+  color: var(--logintextondark);
 }
 
 .badge-text {
@@ -320,7 +321,7 @@ body {
 
 .badge-text .strong-text {
   font-size: 0.72rem;
-  color: var(--inkondark);
+  color: var(--logintextondark);
   font-weight: 700;
 }
 
@@ -505,7 +506,7 @@ body {
 }
 
 .role-option.active {
-  color: var(--inkondark);
+  color: var(--logintextondark);
   background: var(--color-orange-primary);
 }
 
@@ -515,7 +516,7 @@ body {
 
 .field-error {
   font-size: 0.75rem;
-  color: var(--bad);
+  color: var(--loginbad);
   font-weight: 600;
   margin-top: 4px;
   margin-left: 6px;
@@ -523,8 +524,8 @@ body {
 }
 
 .form-group.has-error .input-wrapper {
-  border-color: var(--bad);
-  background: rgb(var(--bad-rgb) / 0.15);
+  border-color: var(--loginbad);
+  background: rgb(var(--loginbad-rgb) / 0.15);
 }
 
 .form-group.has-error .field-error {
@@ -573,7 +574,7 @@ body {
 
 .check-icon {
   font-size: 0.7rem;
-  color: var(--inkondark);
+  color: var(--logintextondark);
   opacity: 0;
   transform: scale(0.5);
   transition: all var(--transition-fast);
@@ -604,7 +605,7 @@ body {
 }
 
 .forgot-link:hover {
-  color: var(--accent);
+  color: var(--loginaccent);
   text-decoration: underline;
 }
 
@@ -651,7 +652,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--inkondark);
+  color: var(--logintextondark);
   font-size: 0.85rem;
   transition: transform var(--transition-fast);
 }
@@ -661,7 +662,7 @@ body {
 }
 
 .btn-text {
-  color: var(--inkondark);
+  color: var(--logintextondark);
   font-size: 1rem;
   font-weight: 800;
   letter-spacing: -0.01em;
@@ -674,8 +675,8 @@ body {
 .loading-spinner {
   width: 17px;
   height: 17px;
-  border: 2px solid rgb(var(--muted-rgb) / 0.4);
-  border-top-color: var(--inkondark);
+  border: 2px solid rgb(var(--loginmuted-rgb) / 0.4);
+  border-top-color: var(--logintextondark);
   border-radius: 50%;
   animation: login-spin 0.7s linear infinite;
 }
@@ -743,7 +744,7 @@ body {
 }
 
 .signup-link:hover {
-  color: var(--accent);
+  color: var(--loginaccent);
   text-decoration: underline;
 }
 
