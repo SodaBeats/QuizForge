@@ -3,7 +3,7 @@ import { Redis } from 'ioredis';
 
 let redis: Redis | undefined;
 
-if (process.env.NODE_ENV !== 'development') {
+if (process.env.NODE_ENV === 'production') {
   const redisUrl = process.env.REDIS_URL;
   if (!redisUrl) {
     throw new Error('REDIS_URL is not set');

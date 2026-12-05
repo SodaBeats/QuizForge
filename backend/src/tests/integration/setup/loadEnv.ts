@@ -7,10 +7,10 @@
 import * as dotenv from 'dotenv';
 
 dotenv.config({ path: '.env.test' });
-process.env.NODE_ENV = 'development';
+process.env.NODE_ENV = 'test';
 
 if (!process.env.DATABASE_URL) {
-  throw new Error("FATAL: DATABASE_URL not found during test setup!");
+  throw new Error('FATAL: DATABASE_URL not found during test setup!');
 }
 
-console.log("✅ Environment Loaded Successfully");
+console.log('✅ Environment Loaded Successfully');
