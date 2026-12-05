@@ -1,9 +1,10 @@
 import { Dropdown } from "../../../components/ui/Dropdown";
+import { ThemeToggle } from "../../../components/layout/ThemeToggle";
 import ccdiLogo from "../../../assets/ccdi-logo.webp";
 
 export function StudentTopbar({ onLogout }) {
   return (
-    <div className="border-b-2 border-accent/20 p-4 flex items-center justify-between bg-specialsurface">
+    <div className="border-b-2 border-white/20 p-4 flex items-center justify-between bg-topbar">
       {/* LEFT SIDE: Logo */}
       <div className="flex items-center gap-2.5">
         <img
@@ -11,13 +12,15 @@ export function StudentTopbar({ onLogout }) {
           alt="CCDI"
           className="h-9 w-9 rounded-md object-contain"
         />
-        <span className="text-xl font-bold text-inkondark cursor-pointer hover:text-inkondark/80 transition-colors">
+        <span className="text-xl font-bold text-white cursor-pointer hover:text-white/80 transition-colors">
           QuizForge
         </span>
       </div>
 
       {/* RIGHT SIDE: Actions */}
       <div className="flex items-center gap-4">
+        <ThemeToggle className="text-white" />
+
         {/* PROFILE DROPDOWN */}
         <Dropdown>
           {({ open, toggle }) => (

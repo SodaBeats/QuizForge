@@ -279,6 +279,16 @@ const appDesign = {
   ".rounded-lg.border-muted\\/20": {
     "box-shadow": "0 6px 18px var(--shadow)",
   },
+  ".dashboard-page .rounded-lg.border-muted\\/20": {
+    "box-shadow": "none !important",
+    "border-color": "var(--ink) !important",
+  },
+  ".dashboard-page .rounded-md.border-muted\\/20": {
+    "border-color": "var(--ink) !important",
+  },
+  ".student-quiz-answer-choice": {
+    "box-shadow": "none !important",
+  },
 
   /* Panel header bands: darker strip, no colored edge */
   ".bg-ink.rounded-t-lg, .bg-darkteal.py-3": {
@@ -287,7 +297,7 @@ const appDesign = {
 
   /* Chart area: dark inset so the accent-colored bars pop */
   ".relative.w-full.h-full.bg-darkslate": {
-    "background-color": "var(--ink) !important",
+    "background-color": "var(--chartbackground) !important",
     border: "1px solid var(--line)",
   },
 

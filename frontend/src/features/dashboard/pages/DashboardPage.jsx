@@ -7,7 +7,7 @@ import { ExpiringSoonList } from "../components/ExpiringSoonList";
 
 export function DashboardPage() {
   return (
-    <div className="h-dvh min-h-0 flex flex-col bg-canvas text-inkondark">
+    <div className="dashboard-page h-dvh min-h-0 flex flex-col bg-canvas text-inkondark">
       <TeacherTopbar />
 
       <div className="flex-1 min-h-0 min-w-0 flex flex-col lg:flex-row overflow-hidden">

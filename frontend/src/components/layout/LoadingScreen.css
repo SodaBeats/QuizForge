@@ -9,20 +9,10 @@
   min-height: 100%;
   background-color: var(--canvas);
 }
-
 .loading-screen.full-screen {
   width: 100vw;
   height: 100vh;
   min-height: 100vh;
-}
-
-.spinner {
-  width: 44px;
-  height: 44px;
-  border: 3px solid var(--surface);
-  border-top: 3px solid var(--spinnergreen);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
 }
 
 .loading-screen p {
@@ -38,13 +28,4 @@
     sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
 }
