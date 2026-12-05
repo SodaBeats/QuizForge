@@ -47,7 +47,7 @@ beforeAll(async () => {
     })
     .returning();
 
-  if(!doc){
+  if (!doc) {
     throw new Error('Failed to seed document for testing');
   }
 
@@ -58,7 +58,7 @@ afterAll(async () => {
   // Clean up any documents this test file created
   // (cascade deletes questions too, so no extra cleanup needed)
   await db.delete(uploaded_files).where(eq(uploaded_files.id, seededDocId));
-  if(pool) await pool.end();
+  if (pool) await pool.end();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -66,7 +66,6 @@ afterAll(async () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('GET /api/documents', () => {
-
   it('200 — returns the list of documents owned by the teacher', async () => {
     const res = await request(app)
       .get('/api/documents')
@@ -87,6 +86,20 @@ describe('GET /api/documents', () => {
     const res = await request(app).get('/api/documents');
     expect(res.status).toBe(401);
   });
+
+  it.each([
+    { offset: 'abc', limit: '10' },
+    { offset: '1', limit: 'abc' },
+    { offset: 'abc', limit: 'xyz' },
+    { offset: '1', limit: 'undefined' },
+  ])('400 - rejects non-numeric pagination %o', async (query) => {
+    const res = await request(app)
+      .get('/api/documents')
+      .query(query)
+      .set(authHeader(teacherToken));
+
+    expect(res.status).toBe(400);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -94,7 +107,6 @@ describe('GET /api/documents', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('GET /api/documents/:id', () => {
-
   it('200 — returns the document content for a valid owned document', async () => {
     const res = await request(app)
       .get(`/api/documents/${seededDocId}`)
@@ -104,7 +116,7 @@ describe('GET /api/documents/:id', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.id).toBe(seededDocId);
     expect(res.body.content).toBe(
-      'This is the extracted text from the test document.'
+      'This is the extracted text from the test document.',
     );
   });
 
@@ -135,7 +147,6 @@ describe('GET /api/documents/:id', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('DELETE /api/documents/:id', () => {
-
   // We seed a separate doc just for the delete test so the GET tests
   // are not affected by a deletion.
   let docToDeleteId: number;
@@ -153,8 +164,8 @@ describe('DELETE /api/documents/:id', () => {
         extracted_text: 'Delete me.',
       })
       .returning();
-    
-    if(!doc){
+
+    if (!doc) {
       throw new Error('Failed to seed document for testing');
     }
 

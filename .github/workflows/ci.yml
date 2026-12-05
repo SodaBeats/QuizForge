@@ -64,7 +64,7 @@ jobs:
       # WHY:  Installs express, drizzle, jest, supertest, everything
       - name: Install dependencies
         working-directory: backend
-        run: npm install
+        run: npm ci
 
       # ── 4. Enable pgvector extension ─────────────────────────────────────
       # WHAT: Installs the pgvector extension into the test database
