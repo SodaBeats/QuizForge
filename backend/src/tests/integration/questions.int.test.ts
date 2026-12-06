@@ -51,7 +51,7 @@ beforeAll(async () => {
   studentToken = result2.accessToken;
   studentId = result2.userId;
 
-  // Seed a document (questions are always linked to a document)
+  // Seed a quiz (questions are always linked to a quiz)
   const [quiz] = await db
     .insert(quizzes_db)
     .values({
@@ -139,6 +139,16 @@ describe('POST /api/questions', () => {
       .send({ ...validQuestion(), quizId: seededQuizId });
 
     expect(res.status).toBe(401);
+  });
+
+  it('400 - returns 400 when the quizId is not a number', async () => {
+    const res = await request(app)
+      .post('/api/questions')
+      .set(authHeader(teacherToken))
+      .send({ ...validQuestion(), quizId: 'abc' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Invalid quiz id');
   });
 });
 
