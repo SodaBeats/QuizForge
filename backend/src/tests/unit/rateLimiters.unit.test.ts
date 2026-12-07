@@ -56,8 +56,30 @@ describe('rate limiters', () => {
     expect(redisEvalMock).not.toHaveBeenCalled();
   });
 
-  it('continues to use Redis outside development', async () => {
+  it('bypasses both limiters in the test environment', async () => {
     process.env.NODE_ENV = 'test';
+
+    const ipNext = jest.fn<() => void>();
+    await ipRateLimiter(60, 10)(
+      { ip: '192.0.2.1' } as Request,
+      {} as Response,
+      ipNext,
+    );
+
+    const userNext = jest.fn<() => void>();
+    await userBasedRateLimiter(60, 10)(
+      { user: { id: 7, email: 'dev@example.com', role: 'student' } } as Request,
+      {} as Response,
+      userNext,
+    );
+
+    expect(ipNext).toHaveBeenCalledTimes(1);
+    expect(userNext).toHaveBeenCalledTimes(1);
+    expect(redisEvalMock).not.toHaveBeenCalled();
+  });
+
+  it('continues to use Redis in production', async () => {
+    process.env.NODE_ENV = 'production';
     redisEvalMock.mockResolvedValue(1);
 
     const ipNext = jest.fn<() => void>();
