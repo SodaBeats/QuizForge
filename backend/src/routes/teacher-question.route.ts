@@ -20,6 +20,7 @@ import {
   today,
 } from '../services/tokenBudget.service.js';
 import { TokenUsageRepo } from '../repository/TokenUsageRepo.js';
+import { schemaProvider } from '../utils/schemaProvider.util.js';
 
 //establish router
 const router = express.Router();
@@ -102,6 +103,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
   let parsedQuestions;
   let contextString;
 
+  // Validate
   if (Number.isNaN(quizId))
     return res.status(400).json({ success: false, message: 'Invalid quiz ID' });
 
@@ -122,6 +124,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
       message: 'Current question generation limit is 10',
     });
 
+  // Question Generation Ruleset
   const questionsRuleset = rulesetProvider(questionType);
 
   try {
@@ -134,68 +137,9 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     }
     if (await rejectIfQuizLocked(res, quizId)) return;
 
-    // NOTE: fields are .nullable() (not .optional()) because the request uses
-    // strict structured outputs, where every property must be required and
-    // optional values are expressed as null. DB result is unchanged: both
-    // absent and null store NULL in these nullable columns.
-    const multipleChoiceSchema = z
-      .object({
-        canCreateQuiz: z.boolean(),
-        reason: z.string().nullable(),
-        questions: z
-          .array(
-            z.object({
-              question_text: z.string(),
-              option_a: z.string().nullable(),
-              option_b: z.string().nullable(),
-              option_c: z.string().nullable(),
-              option_d: z.string().nullable(),
-              correct_answer: z.enum(['a', 'A', 'b', 'B', 'c', 'C', 'd', 'D']),
-            }),
-          )
-          .nullable(),
-      })
-      .strip();
-
-    const trueFalseSchema = z
-      .object({
-        canCreateQuiz: z.boolean(),
-        reason: z.string().nullable(),
-        questions: z
-          .array(
-            z.object({
-              question_text: z.string(),
-              correct_answer: z.enum(['true', 'false']),
-            }),
-          )
-          .nullable(),
-      })
-      .strip();
-
-    const shortAnswerSchema = z
-      .object({
-        canCreateQuiz: z.boolean(),
-        reason: z.string().nullable(),
-        questions: z
-          .array(
-            z.object({
-              question_text: z.string(),
-              correct_answer: z.string(),
-            }),
-          )
-          .nullable(),
-      })
-      .strip();
-
-    const activeSchema =
-      questionType === 'multiple-choice'
-        ? multipleChoiceSchema
-        : questionType === 'true-false'
-          ? trueFalseSchema
-          : shortAnswerSchema;
+    const activeSchema = schemaProvider(questionType);
 
     // embed the topic for RAG if sources are provided
-
     if (Array.isArray(sources) && sources.length > 0) {
       let embeddedUserQuery: number[];
       try {
@@ -218,6 +162,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
         return res
           .status(404)
           .json({ message: 'could not find relevant context for topic' });
+
       contextString = relevantChunks
         .map((chunk, index) => `[Chunk ${index + 1}]: ${chunk.content}`)
         .join('\n\n');
@@ -257,7 +202,10 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     `;
 
     const expectedOutputTokens = questionAmount * 300;
-    const estimated = estimateTokens(prompt) + expectedOutputTokens;
+    const estimated =
+      estimateTokens(prompt) +
+      expectedOutputTokens +
+      estimateTokens(contextString);
     await assertBudget(req.user.id, 'generation', estimated);
 
     // Strict structured outputs: the API constrains decoding to this schema,
