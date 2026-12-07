@@ -11,7 +11,8 @@ import { UserQuizzesRepository } from '../repository/UserQuizzesRepository.js';
 import { textUtilities } from '../utils/textUtilities.util.js';
 import { rulesetProvider } from '../utils/rulesetProvider.util.js';
 import { rejectIfQuizLocked } from '../utils/quizLock.util.js';
-import { chatCompletion } from '../lib/aiClient.js';
+import { chatCompletion, AiHttpError } from '../lib/aiClient.js';
+import type { ChatMessage } from '../lib/aiClient.js';
 import { verifyTeacher } from '../middlewares/teacherAuthz.middleware.js';
 import {
   assertBudget,
@@ -101,6 +102,9 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
   let parsedQuestions;
   let contextString;
 
+  if (Number.isNaN(quizId))
+    return res.status(400).json({ success: false, message: 'Invalid quiz ID' });
+
   if (!questionType || !quizId || !questionAmount) {
     return res.status(400).json({
       success: false,
@@ -130,18 +134,22 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     }
     if (await rejectIfQuizLocked(res, quizId)) return;
 
+    // NOTE: fields are .nullable() (not .optional()) because the request uses
+    // strict structured outputs, where every property must be required and
+    // optional values are expressed as null. DB result is unchanged: both
+    // absent and null store NULL in these nullable columns.
     const multipleChoiceSchema = z
       .object({
         canCreateQuiz: z.boolean(),
-        reason: z.string().optional(),
+        reason: z.string().nullable(),
         questions: z
           .array(
             z.object({
               question_text: z.string(),
-              option_a: z.string().optional(),
-              option_b: z.string().optional(),
-              option_c: z.string().optional(),
-              option_d: z.string().optional(),
+              option_a: z.string().nullable(),
+              option_b: z.string().nullable(),
+              option_c: z.string().nullable(),
+              option_d: z.string().nullable(),
               correct_answer: z.enum(['a', 'A', 'b', 'B', 'c', 'C', 'd', 'D']),
             }),
           )
@@ -152,7 +160,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     const trueFalseSchema = z
       .object({
         canCreateQuiz: z.boolean(),
-        reason: z.string().optional(),
+        reason: z.string().nullable(),
         questions: z
           .array(
             z.object({
@@ -167,7 +175,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     const shortAnswerSchema = z
       .object({
         canCreateQuiz: z.boolean(),
-        reason: z.string().optional(),
+        reason: z.string().nullable(),
         questions: z
           .array(
             z.object({
@@ -178,6 +186,13 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
           .nullable(),
       })
       .strip();
+
+    const activeSchema =
+      questionType === 'multiple-choice'
+        ? multipleChoiceSchema
+        : questionType === 'true-false'
+          ? trueFalseSchema
+          : shortAnswerSchema;
 
     // embed the topic for RAG if sources are provided
 
@@ -245,22 +260,49 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     const estimated = estimateTokens(prompt) + expectedOutputTokens;
     await assertBudget(req.user.id, 'generation', estimated);
 
-    const response = await chatCompletion({
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content: prompt,
-        },
-        {
-          role: 'user',
-          content: `Generate ${questionAmount} questions on <topic>${topic}</topic> using the information inside the source tags below. Only respond in the specified JSON format.
+    // Strict structured outputs: the API constrains decoding to this schema,
+    // derived from the same Zod schema that re-validates the parsed response.
+    const { $schema: _dropped, ...questionsJsonSchema } = z.toJSONSchema(
+      activeSchema,
+      { io: 'output' },
+    );
+    const messages: ChatMessage[] = [
+      {
+        role: 'system',
+        content: prompt,
+      },
+      {
+        role: 'user',
+        content: `Generate ${questionAmount} questions on <topic>${topic}</topic> using the information inside the source tags below. Only respond in the specified JSON format.
           
           <source>${contextString}</source>`,
+      },
+    ];
+
+    let response;
+    try {
+      response = await chatCompletion({
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: 'generated_questions',
+            strict: true,
+            schema: questionsJsonSchema,
+          },
         },
-      ],
-      reasoning_effort: 'medium',
-    });
+        messages,
+        reasoning_effort: 'medium',
+      });
+    } catch (err) {
+      // Provider/model without structured-output support rejects the format
+      // with 400 — fall back to plain JSON object mode (previous behavior).
+      if (!(err instanceof AiHttpError) || err.status !== 400) throw err;
+      response = await chatCompletion({
+        response_format: { type: 'json_object' },
+        messages,
+        reasoning_effort: 'medium',
+      });
+    }
 
     if (!response || !response.choices[0]?.message.content) {
       return res.status(500).json({
@@ -276,13 +318,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
         message: 'Failed to parse LLM response to JSON',
       });
     }
-    if (questionType === 'multiple-choice') {
-      parsedQuestions = multipleChoiceSchema.safeParse(rawParsed);
-    } else if (questionType === 'true-false') {
-      parsedQuestions = trueFalseSchema.safeParse(rawParsed);
-    } else {
-      parsedQuestions = shortAnswerSchema.safeParse(rawParsed);
-    }
+    parsedQuestions = activeSchema.safeParse(rawParsed);
 
     if (
       !parsedQuestions.success ||

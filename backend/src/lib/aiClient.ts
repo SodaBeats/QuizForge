@@ -35,9 +35,35 @@ export type ChatMessage = {
 export type ChatCompletionOptions = {
   messages: ChatMessage[];
   /** Passed through only when provided (some models reject unknown params). */
-  response_format?: { type: 'json_object' };
+  response_format?:
+    | { type: 'json_object' }
+    | {
+        type: 'json_schema';
+        json_schema: {
+          /** a-z, A-Z, 0-9, underscores/dashes; max 64 chars (provider rule). */
+          name: string;
+          /** Constrained decoding; only supported on select models. */
+          strict?: boolean;
+          schema: Record<string, unknown>;
+        };
+      };
   reasoning_effort?: string;
 };
+
+/**
+ * Non-2xx AI response after retries were exhausted or not applicable.
+ * Carries the HTTP status so callers can react selectively (e.g. fall back
+ * when a provider rejects response_format with 400).
+ */
+export class AiHttpError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'AiHttpError';
+  }
+}
 
 /** Minimal OpenAI-shaped response — call sites read choices[0].message.content. */
 export type ChatCompletionResponse = {
@@ -192,7 +218,8 @@ export const chatCompletion = async (
     }
 
     const text = await response.text().catch(() => '');
-    throw new Error(
+    throw new AiHttpError(
+      response.status,
       `AI request to ${url} failed: HTTP ${response.status} ${text.slice(0, 200)}`,
     );
   }
