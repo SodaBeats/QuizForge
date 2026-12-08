@@ -40,7 +40,11 @@ jobs:
       JWT_SECRET: test_jwt_secret_for_ci
       REFRESH_TOKEN_SECRET: test_refresh_secret_for_ci
       NODE_ENV: test
-      GROQ_API_KEY: test_groq_api_key
+      FILESTRG_KEY_ID: mock_bucket_key_id
+      FILESTRG_APPLICATION_KEY: mock_bucket_app_key
+      FILESTRG_BUCKET_NAME: mock_bucket_name
+      FILESTRG_ENDPOINT: mock_bucket_endpoint
+      FILESTRG_REGION: us-west-004
 
     steps:
       # ── 1. Checkout code ──────────────────────────────────────────────────
@@ -60,7 +64,7 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       # ── 3. Install dependencies ───────────────────────────────────────────
-      # WHAT: Runs npm install inside your backend folder
+      # WHAT: Runs npm ci inside your backend folder
       # WHY:  Installs express, drizzle, jest, supertest, everything
       - name: Install dependencies
         working-directory: backend
@@ -86,6 +90,5 @@ jobs:
       # WHAT: Runs your Jest integration test suite
       # WHY:  This is the whole point — if tests fail, the PR is blocked
       - name: Run integration tests
-        if: false
         working-directory: backend
         run: npm run test:int -- --detectOpenHandles
