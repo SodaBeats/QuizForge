@@ -1,23 +1,59 @@
-// src/tests/integration/questions.test.ts
+// src/tests/integration/questions.int.test.ts
 //
 // Tests for:
 //   POST   /api/questions
-//   GET    /api/questions?documentId=
+//   POST   /api/questions/generate
+//   GET    /api/questions?quizId=
 //   PATCH  /api/questions/:id
 //   DELETE /api/questions/:id
+//
+// Hermetic by design: chatCompletion (the LLM call behind /generate) is
+// replaced with jest.unstable_mockModule, so no AI API calls are made. ESM
+// static imports hoist, so the app graph and testHelpers (which imports the
+// app) are imported dynamically AFTER the mock registration below.
 
 import request from 'supertest';
+import { jest } from '@jest/globals';
 import { eq } from 'drizzle-orm';
-import app from '../../server.js';
 import { db, pool } from '../../db/db.js';
 import { questions_db, quizzes_db } from '../../db/schema.js';
-import {
+import type {
+  ChatCompletionOptions,
+  ChatCompletionResponse,
+} from '../../lib/aiClient.js';
+
+// ── Mock registration (before anything imports the app graph) ────────────────
+
+const chatCompletionMock =
+  jest.fn<
+    (options: ChatCompletionOptions) => Promise<ChatCompletionResponse>
+  >();
+
+// The route imports { chatCompletion, AiHttpError } by name, so the factory
+// must export every runtime name the app graph pulls from aiClient.ts or the
+// module fails to link (same approach as documents.int.test.ts).
+jest.unstable_mockModule('../../lib/aiClient.js', () => ({
+  chatCompletion: chatCompletionMock,
+  AiHttpError: class AiHttpError extends Error {
+    constructor(
+      public readonly status: number,
+      message: string,
+    ) {
+      super(message);
+      this.name = 'AiHttpError';
+    }
+  },
+  assertAiConfigured: jest.fn(),
+}));
+
+const { default: app } = await import('../../server.js');
+const {
   loginAs,
   authHeader,
   TEACHER_CREDS,
   generateShareToken,
   STUDENT_CREDS,
-} from './setup/testHelpers.js';
+} = await import('./setup/testHelpers.js');
 
 // ── Shared state ─────────────────────────────────────────────────────────────
 let teacherToken: string;
@@ -149,6 +185,61 @@ describe('POST /api/questions', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('Invalid quiz id');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/questions/generate
+// ─────────────────────────────────────────────────────────────────────────────
+describe('POST /api/questions/generate', () => {
+  const validGenerationPayload = () => ({
+    questionType: 'short-answer',
+    timeLimit: 60,
+    questionAmount: 1,
+    sources: [],
+    topic: 'database fundamentals',
+  });
+
+  const fakeOutput = {
+    canCreateQuiz: true,
+    reason: null,
+    questions: [
+      {
+        question_text: 'What is 2 + 2?',
+        correct_answer: '4',
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    chatCompletionMock.mockReset();
+    chatCompletionMock.mockResolvedValue({
+      choices: [{ message: { content: JSON.stringify(fakeOutput) } }],
+      usage: { total_tokens: 421 },
+    });
+  });
+
+  it('200 — generated questions are assigned to seeded quiz', async () => {
+    const res = await request(app)
+      .post('/api/questions/generate')
+      .set(authHeader(teacherToken))
+      .send({
+        quizId: seededQuizId,
+        generateOptions: validGenerationPayload(),
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.questions).toHaveLength(1);
+    expect(res.body.questions[0].quizId).toBe(seededQuizId);
+    expect(res.body.questions[0].questionText).toBe('What is 2 + 2?');
+
+    // the mock replaced the real HTTP call — inspect what the route sent
+    expect(chatCompletionMock).toHaveBeenCalledTimes(1);
+    const call = chatCompletionMock.mock.calls[0];
+    expect(call).toBeDefined();
+    if (!call) throw new Error('chatCompletion mock was not called');
+    expect(call[0].response_format?.type).toBe('json_schema');
   });
 });
 

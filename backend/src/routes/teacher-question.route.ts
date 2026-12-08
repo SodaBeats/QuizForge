@@ -101,7 +101,8 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
   const quizId = Number(req.body.quizId);
   let rawParsed;
   let parsedQuestions;
-  let contextString;
+  let contextString: string;
+  let contextStringEstimate: number = 0;
 
   // Validate
   if (Number.isNaN(quizId))
@@ -167,10 +168,9 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
         .map((chunk, index) => `[Chunk ${index + 1}]: ${chunk.content}`)
         .join('\n\n');
 
-      const tokenEstimate =
-        textUtilities.countTokenEstimateFromString(contextString);
+      contextStringEstimate = estimateTokens(contextString);
 
-      if (tokenEstimate >= 8000) {
+      if (contextStringEstimate >= 8000) {
         return res.status(400).json({
           success: false,
           message: 'Exceeded token limit',
@@ -203,9 +203,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
 
     const expectedOutputTokens = questionAmount * 300;
     const estimated =
-      estimateTokens(prompt) +
-      expectedOutputTokens +
-      estimateTokens(contextString);
+      estimateTokens(prompt) + expectedOutputTokens + contextStringEstimate;
     await assertBudget(req.user.id, 'generation', estimated);
 
     // Strict structured outputs: the API constrains decoding to this schema,
