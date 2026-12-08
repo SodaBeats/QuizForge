@@ -12,17 +12,17 @@ export function StudentSidebar({
     totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0;
 
   return (
-    <div className={`w-full shrink-0 border-b-2 border-accent/50 bg-specialsurface flex flex-col lg:h-full lg:w-56 lg:border-b-0 lg:border-r-2 lg:w-80 ${className}`}>
+    <div className={`w-full shrink-0 border-b-2 border-white/20 bg-sidebar flex flex-col lg:h-full lg:w-56 lg:border-b-0 lg:border-r-2 lg:w-80 ${className}`}>
       {/* Header */}
-      <div className="border-b border-muted/20 px-3 py-2 md:p-4">
-        <h2 className="text-sm font-semibold text-inkondark lg:text-lg">Questions</h2>
-        <p className="mt-1 text-[10px] text-muted lg:text-xs">
+      <div className="border-b border-white/20 px-3 py-2 md:p-4">
+        <h2 className="text-sm font-semibold text-white lg:text-lg">Questions</h2>
+        <p className="mt-1 text-[10px] text-white/70 lg:text-xs">
           {answeredCount} of {totalQuestions} answered
         </p>
       </div>
 
       {/* Progress Bar */}
-      <div className="border-b border-muted/20 px-3 py-2 lg:px-4 lg:py-3">
+      <div className="border-b border-white/20 px-3 py-2 lg:px-4 lg:py-3">
         <div className="w-full bg-muted/20 rounded-full h-2">
           <div
             className="bg-accent h-2 rounded-full transition-all duration-300"
@@ -47,8 +47,8 @@ export function StudentSidebar({
                   lg:min-w-0 lg:gap-3 lg:p-3 lg:text-sm
                   ${
                     isSelected
-                      ? "bg-accent/20 text-accent border border-accent/50"
-                      : "text-muted hover:bg-muted/10 border border-transparent"
+                      ? "bg-white/10 text-white border border-white/30"
+                      : "text-white/80 hover:bg-white/10 border border-transparent"
                   }
                 `}
               >
@@ -57,7 +57,7 @@ export function StudentSidebar({
                   className={`
                   w-6 h-6 rounded-full flex items-center justify-center text-[10px] shrink-0
                   ${isAnswered ? "bg-accept text-inkondark" : "bg-surface text-muted"}
-                  ${isSelected ? "ring-2 ring-accent ring-offset-2 ring-offset-specialsurface" : ""}
+                  ${isSelected ? "ring-2 ring-white ring-offset-2 ring-offset-sidebar" : ""}
                 `}
                 >
                   {index + 1}
@@ -73,7 +73,7 @@ export function StudentSidebar({
       </div>
 
       {/* Submit Quiz Button */}
-      <div className="hidden border-t border-muted/20 p-4 lg:block">
+      <div className="hidden border-t border-white/20 p-4 lg:block">
         <button
           className="w-full rounded-lg bg-accept px-4 py-3 font-semibold text-inkondark transition-colors hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={onRequestSubmit}

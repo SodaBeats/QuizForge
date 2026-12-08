@@ -9,7 +9,8 @@ import {
   Tooltip,
   Legend,
 } from "chart.js";
-import { colors } from "../../../theme/colors";
+import { useTheme } from "../../../app/providers/useTheme.js";
+import { themes } from "../../../theme/colors";
 
 ChartJS.register(
   CategoryScale,
@@ -29,9 +30,9 @@ function difficultyBarClass(pct) {
 }
 
 function difficultyTextClass(pct) {
-  if (pct >= 70) return "text-green-400";
-  if (pct >= 50) return "text-amber-400";
-  return "text-red-400";
+  if (pct >= 70) return "text-accept";
+  if (pct >= 50) return "text-warn";
+  return "text-bad";
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────
@@ -39,7 +40,7 @@ function difficultyTextClass(pct) {
 function MetricCard({ label, value, sub }) {
   return (
     <div
-      className={`flex-1 min-w-[45%] sm:min-w-0 bg-surface rounded-lg p-3 sm:p-4 flex flex-col justify-between font-body border border-accent`}
+      className="flex-1 min-w-[45%] sm:min-w-0 bg-surface rounded-lg p-3 sm:p-4 flex flex-col justify-between font-body border border-accent"
     >
       <p className="text-xs font-medium text-muted uppercase tracking-wider mb-2">
         {label}
@@ -61,7 +62,7 @@ function DifficultyRow({ label, pct }) {
         {label}
       </span>
 
-      <div className="flex-1 h-2 bg-darkslate rounded-full overflow-hidden ">
+      <div className="flex-1 h-2 bg-darkslate rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-500 ${difficultyBarClass(pct)}`}
           style={{ width: `${pct}%` }}
@@ -80,27 +81,27 @@ function DifficultyRow({ label, pct }) {
 function ReviewRow({ rank, label, pct }) {
   return (
     <div className="flex items-center gap-3 p-3 rounded-md bg-darkslate border border-muted/20 font-body">
-      <span className="w-6 h-6 rounded-full bg-red-900/50 text-red-300 text-xs font-bold flex items-center justify-center flex-shrink-0">
+      <span className="w-6 h-6 rounded-full bg-accent text-ink text-xs font-bold flex items-center justify-center flex-shrink-0">
         {rank}
       </span>
 
       <span className="flex-1 text-sm text-inkondark truncate">{label}</span>
 
-      <span className="text-xs font-semibold text-red-400 flex-shrink-0">
+      <span className="text-xs font-semibold text-bad flex-shrink-0">
         {pct}% correct
       </span>
     </div>
   );
 }
 
-function BarGraph({ data }) {
+function BarGraph({ data, palette }) {
   const barData = {
     labels: ["0-20", "21-40", "41-60", "61-80", "81-100"],
     datasets: [
       {
         label: "Students Per Score Range",
         data: data.length > 0 ? data : [0, 0, 0, 0, 0],
-        backgroundColor: colors.accent,
+        backgroundColor: palette.accent,
         borderWidth: 1,
       },
     ],
@@ -113,26 +114,32 @@ function BarGraph({ data }) {
         ticks: {
           stepSize: 1,
           precision: 0,
-          color: colors.muted,
+          color: palette.muted,
         },
         beginAtZero: true,
         grid: {
-          color: "rgba(0,0,0,0.3)",
+          color:
+            palette.canvas === "#111014"
+              ? "rgba(255,255,255,0.08)"
+              : "rgba(0,0,0,0.08)",
         },
       },
       x: {
         ticks: {
-          color: colors.muted,
+          color: palette.muted,
         },
         grid: {
-          color: "rgba(0,0,0,0.3)",
+          color:
+            palette.canvas === "#111014"
+              ? "rgba(255,255,255,0.08)"
+              : "rgba(0,0,0,0.08)",
         },
       },
     },
     plugins: {
       legend: {
         labels: {
-          color: colors.muted,
+          color: palette.muted,
         },
       },
     },
@@ -148,6 +155,8 @@ export function ResultsMainPanel({
   SCORES = [],
   onBack,
 }) {
+  const { theme } = useTheme();
+  const palette = themes[theme];
   const MOCK_NEEDS_REVIEW = [...DIFFICULTY]
     .sort((a, b) => a.pct - b.pct)
     .slice(0, 3);
@@ -177,7 +186,7 @@ export function ResultsMainPanel({
       <div className="flex flex-col lg:flex-row gap-4 min-h-0 h-auto lg:h-[70%]">
         {/* Score distribution */}
         <div className="w-full h-[300px] lg:h-auto lg:flex-1 min-w-0 bg-surface rounded-lg border border-accent flex flex-col">
-          <div className="px-4 py-3 bg-ink flex-shrink-0 rounded-t-lg border-b border-muted/20">
+          <div className="px-4 py-3 bg-darkslate flex-shrink-0 rounded-t-lg border-b border-muted/20">
             <h2 className="text-sm font-display font-semibold text-inkondark">
               Score distribution
             </h2>
@@ -186,8 +195,8 @@ export function ResultsMainPanel({
             </p>
           </div>
           <div className="flex-1 flex items-center justify-center p-4">
-            <div className="relative w-full h-full bg-darkslate rounded-md">
-              <BarGraph data={SCORES} />
+            <div className="relative w-full h-full bg-darkslate rounded-md p-2">
+              <BarGraph data={SCORES} palette={palette} />
             </div>
           </div>
         </div>
@@ -195,7 +204,7 @@ export function ResultsMainPanel({
         {/* Right column: difficulty + needs review stacked */}
         <div className="flex-1 min-w-0 flex flex-col gap-4">
           <div className="flex-1 min-h-[220px] lg:min-h-0 bg-surface rounded-lg border border-accent flex flex-col">
-            <div className="px-4 py-3 bg-ink flex-shrink-0 rounded-t-lg border-b border-muted/20">
+            <div className="px-4 py-3 bg-darkslate flex-shrink-0 rounded-t-lg border-b border-muted/20">
               <h2 className="text-sm font-display font-semibold text-inkondark">
                 Question difficulty
               </h2>
@@ -219,7 +228,7 @@ export function ResultsMainPanel({
           </div>
 
           <div className="flex-1 min-h-[220px] lg:min-h-0 bg-surface rounded-lg border border-accent flex flex-col">
-            <div className="px-4 py-3 bg-ink flex-shrink-0 rounded-t-lg border-b border-muted/20">
+            <div className="px-4 py-3 bg-darkslate flex-shrink-0 rounded-t-lg border-b border-muted/20">
               <h2 className="text-sm font-display font-semibold text-inkondark">
                 Questions needing review
               </h2>

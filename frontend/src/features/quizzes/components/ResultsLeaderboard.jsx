@@ -18,7 +18,7 @@ function getInitials(name) {
 // Flat palette: two neutral tints, assigned deterministically from the id so
 // each student always gets the same treatment without storing it.
 const AVATAR_COLORS = [
-  { bg: "bg-muted/20", text: "text-inkondark" },
+  { bg: "bg-darkslate", text: "text-inkondark" },
   { bg: "bg-accent/15", text: "text-accent" },
 ];
 
@@ -37,9 +37,9 @@ function rankStyle(rank) {
 
 // Score badge color: green if high, amber if mid, red if low
 function scoreBadgeClass(score) {
-  if (score >= 85) return "bg-green-900/50 text-green-300";
-  if (score >= 65) return "bg-amber-900/50 text-amber-300";
-  return "bg-red-900/50 text-red-300";
+  if (score >= 85) return "bg-accept text-ink";
+  if (score >= 65) return "bg-warn text-ink";
+  return "bg-accent text-ink";
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ function StudentRow({ student, rank }) {
   const { bg, text } = avatarColor(student.id);
 
   return (
-    <div className="flex items-center gap-3 py-2 px-3 rounded-md hover:bg-muted/10 transition-colors group font-body">
+    <div className="flex items-center gap-3 py-2 px-3 rounded-md hover:bg-darkslate transition-colors group font-body">
       {/* Rank number */}
       <span className={`w-5 text-center text-sm ${rankStyle(rank)}`}>
         {rank}
@@ -64,9 +64,7 @@ function StudentRow({ student, rank }) {
       </div>
 
       {/* Name */}
-      <span className="flex-1 text-sm text-inkondark truncate">
-        {student.name}
-      </span>
+      <span className="flex-1 text-sm text-inkondark truncate">{student.name}</span>
 
       {/* Score badge */}
       <span
@@ -84,7 +82,7 @@ function ClassRow({ cls, rank, maxAverage }) {
     maxAverage > 0 ? Math.round((cls.averagescore / maxAverage) * 100) : 0;
 
   return (
-    <div className="py-2 px-3 rounded-md hover:bg-muted/10 transition-colors font-body">
+    <div className="py-2 px-3 rounded-md hover:bg-darkslate transition-colors font-body">
       {/* Top line: rank, name, average badge */}
       <div className="flex items-center gap-3 mb-1.5">
         <span className={`w-5 text-center text-sm ${rankStyle(rank)}`}>
@@ -102,13 +100,10 @@ function ClassRow({ cls, rank, maxAverage }) {
 
       {/* Progress bar */}
       <div className="ml-8 flex items-center gap-2">
-        <div className="flex-1 h-1.5 bg-ink rounded-full overflow-hidden ">
+        <div className="flex-1 h-1.5 bg-darkslate rounded-full overflow-hidden">
           <div
-            className="h-full rounded-full transition-all duration-500"
-            style={{
-              width: `${barWidth}%`,
-              background: "var(--accent)",
-            }}
+            className="h-full rounded-full bg-accent transition-all duration-500"
+            style={{ width: `${barWidth}%` }}
           />
         </div>
         <span className="text-xs text-muted w-14 text-right">
@@ -128,9 +123,9 @@ export function ResultsLeaderboard({ STUDENTS, classes }) {
   return (
     <div className="w-full lg:w-[30%] flex-shrink-0 flex flex-col gap-3 h-full bg-surface font-body p-3">
       {/* ── Top half: Student ranking ─────────────────────────────── */}
-      <div className="flex-1 flex flex-col min-h-0 rounded-lg bg-darkteal overflow-hidden border border-muted/20">
+      <div className="flex-1 flex flex-col min-h-0 rounded-lg bg-surface overflow-hidden border border-muted/20">
         {/* Header */}
-        <div className="px-4 py-3 bg-darkteal flex items-center justify-between flex-shrink-0 border-b border-muted/20">
+        <div className="px-4 py-3 bg-darkslate flex items-center justify-between flex-shrink-0 border-b border-muted/20">
           <h2 className="text-sm font-display font-semibold text-inkondark tracking-wide">
             Student ranking
           </h2>
@@ -173,13 +168,15 @@ export function ResultsLeaderboard({ STUDENTS, classes }) {
       </div>
 
       {/* ── Bottom half: Class ranking ────────────────────────────── */}
-      <div className="flex-1 flex flex-col min-h-0 rounded-lg bg-darkteal overflow-hidden border border-muted/20">
+      <div className="flex-1 flex flex-col min-h-0 rounded-lg bg-surface overflow-hidden border border-muted/20">
         {/* Header */}
-        <div className="px-4 py-3 bg-darkteal flex items-center justify-between flex-shrink-0 border-b border-muted/20">
+        <div className="px-4 py-3 bg-darkslate flex items-center justify-between flex-shrink-0 border-b border-muted/20">
           <h2 className="text-sm font-display font-semibold text-inkondark tracking-wide">
             Class ranking
           </h2>
-          <span className="text-xs text-muted">{classes?.length} sections</span>
+          <span className="text-xs text-muted">
+            {classes?.length ?? 0} sections
+          </span>
         </div>
 
         {/* List — no scroll needed for a small number of classes */}

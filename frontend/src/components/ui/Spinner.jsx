@@ -2,7 +2,7 @@
 // `size`/`tone` cover the hand-rolled variants this replaced: the w-12
 // submitting overlays in CreateClassModal/AddStudentModal (lg), the w-4 red
 // delete spinner in ClassesList (sm/red), FileSection's upload row
-// (xs/accept), and the exact-match md/accent circles elsewhere.
+// (xs/accent), and the exact-match md/accent circles elsewhere.
 // `className` is for non-conflicting extras only (shrink-0,
 // motion-reduce:animate-none) — never size/border overrides: Tailwind
 // resolves conflicting utilities by stylesheet order, not prop order.
@@ -14,10 +14,8 @@ const SIZES = {
 };
 
 const TONES = {
-  accent: "border-accent",
+  accent: "border-spinner",
   red: "border-red-400",
-  accept: "border-accept",
-  spinnergreen: "border-spinnergreen",
 };
 
 export function Spinner({

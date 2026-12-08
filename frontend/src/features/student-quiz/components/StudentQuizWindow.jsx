@@ -78,10 +78,10 @@ export function StudentQuizWindow({
                     <button
                       key={letter}
                       onClick={() => onAnswerChange(letter.toLowerCase())}
-                      className={`w-full p-2.5 rounded-lg border text-left transition-all flex items-center gap-3 ${
+                      className={`student-quiz-answer-choice w-full p-2.5 rounded-lg border text-left transition-all flex items-center gap-3 ${
                         answers?.[question.id] === letter.toLowerCase()
                           ? "border-accent bg-accent/10 text-inkondark"
-                          : "border-muted/20 bg-surface/20 text-muted hover:border-muted/20 hover:bg-muted/10"
+                          : "border-muted/20 bg-surface/20 text-inkondark hover:border-muted/20 hover:bg-muted/10"
                       }`}
                     >
                       {/* Smaller Letter Indicator */}
@@ -89,7 +89,7 @@ export function StudentQuizWindow({
                         className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold shrink-0 ${
                           answers?.[question.id] === letter.toLowerCase()
                             ? "bg-accent text-inkondark"
-                            : "bg-surface text-muted"
+                            : "bg-surface text-inkondark"
                         }`}
                       >
                         {letter}
