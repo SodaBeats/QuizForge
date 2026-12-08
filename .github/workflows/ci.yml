@@ -10,6 +10,43 @@ on:
   pull_request:
 
 jobs:
+  # ── Unit tests ──────────────────────────────────────────────────────────────
+  # Cheap signal: pure Jest suite (no DB, no Redis, no API keys), so this job
+  # has no service container and no env block. Runs in parallel with `test`.
+  unit:
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout code ──────────────────────────────────────────────────
+      # WHAT: Downloads your repository code onto the CI runner
+      # WHY:  The runner is a blank Ubuntu machine — it has nothing yet
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── 2. Setup Node.js ──────────────────────────────────────────────────
+      # WHAT: Installs Node 22 on the runner
+      # WHY:  Again, blank machine — no Node installed by default
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      # ── 3. Install dependencies ───────────────────────────────────────────
+      # WHAT: Runs npm ci inside your backend folder
+      # WHY:  Installs jest and the modules the unit suite imports
+      - name: Install dependencies
+        working-directory: backend
+        run: npm ci
+
+      # ── 4. Run unit tests ─────────────────────────────────────────────────
+      # WHAT: Runs your Jest unit suite (jest.config.js → jest.config.unit.js)
+      # WHY:  Fastest way to catch regressions on every PR
+      - name: Run unit tests
+        working-directory: backend
+        run: npm test
+
   test:
     runs-on: ubuntu-latest
 
