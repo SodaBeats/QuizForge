@@ -239,9 +239,4 @@ export const textUtilities = {
   cleanAiOutput(chunks: string[]) {
     return chunks.map((chunk) => chunk.replace(/\n+/g, ' ').trim());
   },
-
-  countTokenEstimateFromString(text: string) {
-    // return the number of token in a string
-    return Math.ceil(text.length / 4);
-  },
 };

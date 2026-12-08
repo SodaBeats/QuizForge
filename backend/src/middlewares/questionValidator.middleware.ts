@@ -15,8 +15,8 @@ export const questionInputValidator = [
   body('optionC').optional().trim().blacklist('<>{}[]'),
   body('optionD').optional().trim().blacklist('<>{}[]'),
   body('correctAnswer')
-    .optional()
     .trim()
+    .notEmpty()
     .blacklist('<>{}[]')
     .isString()
     .toLowerCase(),

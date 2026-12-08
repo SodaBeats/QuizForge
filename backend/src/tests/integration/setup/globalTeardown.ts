@@ -1,8 +1,8 @@
 import * as dotenv from 'dotenv';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { sql } from 'drizzle-orm';
 import * as schema from '../../../db/schema.js';
+import { truncateTestTables } from './testTables.js';
 
 export default async function globalTeardown() {
   dotenv.config({ path: '.env.test' });
@@ -19,18 +19,9 @@ export default async function globalTeardown() {
   console.log('\n[globalTeardown] Wiping test database for a clean exit...');
 
   try {
-    // 2. Use the same Nuclear Option to handle Foreign Keys
-    await db.execute(sql`
-      TRUNCATE TABLE 
-        "quiz_attempts_db", 
-        "quiz_questions_db", 
-        "quizzes_db", 
-        "questions_db", 
-        "uploaded_files", 
-        "refresh_tokens", 
-        "users" 
-      RESTART IDENTITY CASCADE;
-    `);
+    // Same shared list as globalSetup (see testTables.ts — one constant,
+    // both files, so the lists can't drift apart again)
+    await db.execute(truncateTestTables);
     console.log('✅ Database wiped clean.');
   } catch (error) {
     // We don't want to crash the whole process if teardown fails, 
