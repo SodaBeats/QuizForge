@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import bcrypt from 'bcrypt';
 import { users } from '../../../db/schema.js';
+import { truncateTestTables } from './testTables.js';
 
 export default async function globalSetup() {
   dotenv.config({ path: '.env.test' });
@@ -13,24 +14,23 @@ export default async function globalSetup() {
     throw new Error('DATABASE_URL is not set');
   }
 
-  // Push schema
-  execSync('npx drizzle-kit push', {
-    stdio: 'inherit',
-    env: { ...process.env },
-  });
-
   // Create its OWN pg connection — does not import db.ts at all
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const db = drizzle(pool, { schema: { users } });
 
   try {
+    // Extension BEFORE push: a fresh DB without `vector` fails drizzle-kit
+    // push on document_chunks_db's vector column (the same order CI uses).
     await db.execute(sql`CREATE EXTENSION IF NOT EXISTS vector`);
-    await db.execute(sql`
-      TRUNCATE TABLE 
-        "quiz_attempts_db", "quiz_questions_db", "quizzes_db",
-        "questions_db", "uploaded_files", "refresh_tokens", "users", "attempt_answers_db", "document_chunks_db"
-      RESTART IDENTITY CASCADE;
-    `);
+
+    // Push schema
+    execSync('npx drizzle-kit push', {
+      stdio: 'inherit',
+      env: { ...process.env },
+    });
+
+    // Shared list — identical to globalTeardown's (see testTables.ts)
+    await db.execute(truncateTestTables);
 
     const teacherHash = await bcrypt.hash('TeacherPass1!', 1);
     const studentHash = await bcrypt.hash('StudentPass1!', 1);
