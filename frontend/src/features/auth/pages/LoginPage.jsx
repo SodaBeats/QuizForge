@@ -2,9 +2,12 @@ import React, { useState, useContext } from "react";
 import { Navigate, useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { AuthContext } from "../../../app/providers/AuthProvider";
+import { getThemeVariables } from "../../../app/providers/themeVariables.js";
 import { authApi } from "../api/auth.api.js";
 import ccdiLogo from "../../../assets/ccdi-logo.webp";
 import "./LoginPage.css";
+
+const LOGIN_THEME_STYLE = getThemeVariables("orange");
 
 // Eye icon for the show/hide password toggle (inline SVG, no library needed)
 function EyeIcon({ open }) {
@@ -154,6 +157,7 @@ export function LoginPage() {
 
   return (
     <main
+      style={LOGIN_THEME_STYLE}
       className={`page-container leaning-mode ${
         isLogin ? "login-mode" : "signup-mode"
       }`}

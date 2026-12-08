@@ -8,7 +8,7 @@ export function StudentInfoModal({ student, studentClasses, onClose }) {
       overlayClassName="px-4 py-6"
       panelClassName="bg-specialsurface rounded-lg max-w-xl w-full overflow-hidden border border-muted font-body"
     >
-      <div className="flex items-center justify-between px-6 py-5 bg-ink border-b border-muted/20">
+      <div className="flex items-center justify-between px-6 py-5 bg-darkslate border-b border-muted/30">
         <h2 className="text-lg font-display font-semibold text-inkondark">
           Student info
         </h2>
@@ -16,7 +16,7 @@ export function StudentInfoModal({ student, studentClasses, onClose }) {
 
       <div className="px-6 py-5 space-y-5">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center text-xl font-display font-bold flex-shrink-0 text-ink bg-white">
+          <div className="w-16 h-16 rounded-full flex items-center justify-center text-xl font-display font-bold flex-shrink-0 text-ink bg-darkslate border border-muted/30">
             {getInitials(student.name)}
           </div>
           <div className="min-w-0">

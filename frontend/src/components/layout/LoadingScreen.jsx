@@ -1,4 +1,5 @@
 // LoadingScreen.jsx
+import { Spinner } from "../ui/Spinner.jsx";
 import "./LoadingScreen.css";
 
 export function LoadingScreen({ fullScreen = false, message = "Loading..." }) {
@@ -8,7 +9,7 @@ export function LoadingScreen({ fullScreen = false, message = "Loading..." }) {
       role="status"
       aria-live="polite"
     >
-      <div className="spinner" aria-hidden="true"></div>
+      <Spinner size="lg" />
       <p>{message}</p>
     </div>
   );
