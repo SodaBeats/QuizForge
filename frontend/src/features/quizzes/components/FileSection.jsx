@@ -90,7 +90,7 @@ export function FileSection({
           >
             <Spinner
               size="xs"
-              tone="accept"
+              tone="accent"
               className="shrink-0 motion-reduce:animate-none"
             />
             Uploading document...

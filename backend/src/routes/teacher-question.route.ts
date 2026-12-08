@@ -11,7 +11,8 @@ import { UserQuizzesRepository } from '../repository/UserQuizzesRepository.js';
 import { textUtilities } from '../utils/textUtilities.util.js';
 import { rulesetProvider } from '../utils/rulesetProvider.util.js';
 import { rejectIfQuizLocked } from '../utils/quizLock.util.js';
-import { chatCompletion } from '../lib/aiClient.js';
+import { chatCompletion, AiHttpError } from '../lib/aiClient.js';
+import type { ChatMessage } from '../lib/aiClient.js';
 import { verifyTeacher } from '../middlewares/teacherAuthz.middleware.js';
 import {
   assertBudget,
@@ -19,6 +20,7 @@ import {
   today,
 } from '../services/tokenBudget.service.js';
 import { TokenUsageRepo } from '../repository/TokenUsageRepo.js';
+import { schemaProvider } from '../utils/schemaProvider.util.js';
 
 //establish router
 const router = express.Router();
@@ -99,7 +101,12 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
   const quizId = Number(req.body.quizId);
   let rawParsed;
   let parsedQuestions;
-  let contextString;
+  let contextString: string;
+  let contextStringEstimate: number = 0;
+
+  // Validate
+  if (Number.isNaN(quizId))
+    return res.status(400).json({ success: false, message: 'Invalid quiz ID' });
 
   if (!questionType || !quizId || !questionAmount) {
     return res.status(400).json({
@@ -118,6 +125,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
       message: 'Current question generation limit is 10',
     });
 
+  // Question Generation Ruleset
   const questionsRuleset = rulesetProvider(questionType);
 
   try {
@@ -130,57 +138,9 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     }
     if (await rejectIfQuizLocked(res, quizId)) return;
 
-    const multipleChoiceSchema = z
-      .object({
-        canCreateQuiz: z.boolean(),
-        reason: z.string().optional(),
-        questions: z
-          .array(
-            z.object({
-              question_text: z.string(),
-              option_a: z.string().optional(),
-              option_b: z.string().optional(),
-              option_c: z.string().optional(),
-              option_d: z.string().optional(),
-              correct_answer: z.enum(['a', 'A', 'b', 'B', 'c', 'C', 'd', 'D']),
-            }),
-          )
-          .nullable(),
-      })
-      .strip();
-
-    const trueFalseSchema = z
-      .object({
-        canCreateQuiz: z.boolean(),
-        reason: z.string().optional(),
-        questions: z
-          .array(
-            z.object({
-              question_text: z.string(),
-              correct_answer: z.enum(['true', 'false']),
-            }),
-          )
-          .nullable(),
-      })
-      .strip();
-
-    const shortAnswerSchema = z
-      .object({
-        canCreateQuiz: z.boolean(),
-        reason: z.string().optional(),
-        questions: z
-          .array(
-            z.object({
-              question_text: z.string(),
-              correct_answer: z.string(),
-            }),
-          )
-          .nullable(),
-      })
-      .strip();
+    const activeSchema = schemaProvider(questionType);
 
     // embed the topic for RAG if sources are provided
-
     if (Array.isArray(sources) && sources.length > 0) {
       let embeddedUserQuery: number[];
       try {
@@ -203,14 +163,14 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
         return res
           .status(404)
           .json({ message: 'could not find relevant context for topic' });
+
       contextString = relevantChunks
         .map((chunk, index) => `[Chunk ${index + 1}]: ${chunk.content}`)
         .join('\n\n');
 
-      const tokenEstimate =
-        textUtilities.countTokenEstimateFromString(contextString);
+      contextStringEstimate = estimateTokens(contextString);
 
-      if (tokenEstimate >= 8000) {
+      if (contextStringEstimate >= 8000) {
         return res.status(400).json({
           success: false,
           message: 'Exceeded token limit',
@@ -242,25 +202,53 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
     `;
 
     const expectedOutputTokens = questionAmount * 300;
-    const estimated = estimateTokens(prompt) + expectedOutputTokens;
+    const estimated =
+      estimateTokens(prompt) + expectedOutputTokens + contextStringEstimate;
     await assertBudget(req.user.id, 'generation', estimated);
 
-    const response = await chatCompletion({
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content: prompt,
-        },
-        {
-          role: 'user',
-          content: `Generate ${questionAmount} questions on <topic>${topic}</topic> using the information inside the source tags below. Only respond in the specified JSON format.
+    // Strict structured outputs: the API constrains decoding to this schema,
+    // derived from the same Zod schema that re-validates the parsed response.
+    const { $schema: _dropped, ...questionsJsonSchema } = z.toJSONSchema(
+      activeSchema,
+      { io: 'output' },
+    );
+    const messages: ChatMessage[] = [
+      {
+        role: 'system',
+        content: prompt,
+      },
+      {
+        role: 'user',
+        content: `Generate ${questionAmount} questions on <topic>${topic}</topic> using the information inside the source tags below. Only respond in the specified JSON format.
           
           <source>${contextString}</source>`,
+      },
+    ];
+
+    let response;
+    try {
+      response = await chatCompletion({
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: 'generated_questions',
+            strict: true,
+            schema: questionsJsonSchema,
+          },
         },
-      ],
-      reasoning_effort: 'medium',
-    });
+        messages,
+        reasoning_effort: 'medium',
+      });
+    } catch (err) {
+      // Provider/model without structured-output support rejects the format
+      // with 400 — fall back to plain JSON object mode (previous behavior).
+      if (!(err instanceof AiHttpError) || err.status !== 400) throw err;
+      response = await chatCompletion({
+        response_format: { type: 'json_object' },
+        messages,
+        reasoning_effort: 'medium',
+      });
+    }
 
     if (!response || !response.choices[0]?.message.content) {
       return res.status(500).json({
@@ -276,13 +264,7 @@ router.post('/generate', userBasedRateLimiter(5, 1), async (req, res, next) => {
         message: 'Failed to parse LLM response to JSON',
       });
     }
-    if (questionType === 'multiple-choice') {
-      parsedQuestions = multipleChoiceSchema.safeParse(rawParsed);
-    } else if (questionType === 'true-false') {
-      parsedQuestions = trueFalseSchema.safeParse(rawParsed);
-    } else {
-      parsedQuestions = shortAnswerSchema.safeParse(rawParsed);
-    }
+    parsedQuestions = activeSchema.safeParse(rawParsed);
 
     if (
       !parsedQuestions.success ||

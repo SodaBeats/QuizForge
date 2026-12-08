@@ -12,7 +12,11 @@ export function ipRateLimiter(windowSizeSeconds: number, limit: number) {
   `;
 
   return async (req: Request, res: Response, next: NextFunction) => {
-    if (process.env.NODE_ENV === 'development' || !redis) {
+    if (
+      process.env.NODE_ENV === 'development' ||
+      !redis ||
+      process.env.NODE_ENV === 'test'
+    ) {
       return next();
     }
 

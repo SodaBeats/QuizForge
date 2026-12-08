@@ -86,7 +86,7 @@ export function AddStudentModal({
       }
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 bg-ink rounded-t-lg border-b border-muted/20">
+      <div className="flex items-center justify-between px-5 py-4 bg-darkslate rounded-t-lg border-b border-muted/30">
         <h2 className="text-sm font-display font-semibold text-inkondark truncate pr-2">
           Add student to {selectedClass?.name}
         </h2>
@@ -118,10 +118,10 @@ export function AddStudentModal({
               <span className="text-accent">Checking email...</span>
             )}
             {!isEmailCheckPending && emailCheckError && (
-              <span className="text-red-400">{emailCheckError}</span>
+              <span className="text-red-600">{emailCheckError}</span>
             )}
             {!isEmailCheckPending && emailValid && (
-              <span className="text-green-400">User exists</span>
+              <span className="text-green-600">User exists</span>
             )}
           </div>
         </div>

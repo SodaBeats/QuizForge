@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { chatCompletion, assertAiConfigured } from '../../lib/aiClient.js';
+import { chatCompletion, assertAiConfigured, AiHttpError } from '../../lib/aiClient.js';
 
 // aiClient.ts reads env at call time and talks via global fetch, so tests only
 // need to stub fetch and manage process.env — no ESM module mocking.
@@ -142,6 +142,30 @@ describe('chatCompletion request shape', () => {
     expect(requestBody(1).response_format).toEqual({ type: 'json_object' });
     expect(requestBody(1).reasoning_effort).toBe('medium');
   });
+
+  it('passes a json_schema response_format through unchanged', async () => {
+    setValidEnv();
+    fetchMock.mockResolvedValue(okJson(OK_COMPLETION));
+
+    const schema = {
+      type: 'object',
+      properties: { ok: { type: 'boolean' } },
+      required: ['ok'],
+      additionalProperties: false,
+    };
+    await chatCompletion({
+      messages: MESSAGES,
+      response_format: {
+        type: 'json_schema',
+        json_schema: { name: 'generated_questions', strict: true, schema },
+      },
+    });
+
+    expect(requestBody(0).response_format).toEqual({
+      type: 'json_schema',
+      json_schema: { name: 'generated_questions', strict: true, schema },
+    });
+  });
 });
 
 describe('chatCompletion retries (groq-sdk parity)', () => {
@@ -153,6 +177,19 @@ describe('chatCompletion retries (groq-sdk parity)', () => {
       'HTTP 400 bad request',
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('tags HTTP failures with the status on AiHttpError', async () => {
+    setValidEnv();
+    fetchMock.mockResolvedValue(errorResponse(400, 'bad request'));
+
+    // Call sites detect provider rejections (e.g. unsupported
+    // response_format) via err.status instead of message matching.
+    const err = await chatCompletion({ messages: MESSAGES }).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(AiHttpError);
+    expect((err as AiHttpError).status).toBe(400);
   });
 
   it('retries a 500 with default backoff, then returns the success body', async () => {

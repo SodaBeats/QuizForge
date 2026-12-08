@@ -1,15 +1,69 @@
-# .github/workflows/integration-tests.yml
+# .github/workflows/ci.yml
 #
-# Runs integration tests on every pull request.
-# Spins up a local Postgres container as the test database
+# Runs unit + integration tests on every pull request.
+# The integration job spins up a local Postgres container as the test database
 # so no external DB credentials are needed.
 
-name: Integration Tests
+name: CI
 
 on:
   pull_request:
 
 jobs:
+  # ── Frontend Lint ──────────────────────────────────────────────────────────────
+  frontend-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+
+  # ── Unit tests ──────────────────────────────────────────────────────────────
+  # Cheap signal: pure Jest suite (no DB, no Redis, no API keys), so this job
+  # has no service container and no env block. Runs in parallel with `test`.
+  unit:
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout code ──────────────────────────────────────────────────
+      # WHAT: Downloads your repository code onto the CI runner
+      # WHY:  The runner is a blank Ubuntu machine — it has nothing yet
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── 2. Setup Node.js ──────────────────────────────────────────────────
+      # WHAT: Installs Node 22 on the runner
+      # WHY:  Again, blank machine — no Node installed by default
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      # ── 3. Install dependencies ───────────────────────────────────────────
+      # WHAT: Runs npm ci inside your backend folder
+      # WHY:  Installs jest and the modules the unit suite imports
+      - name: Install dependencies
+        working-directory: backend
+        run: npm ci
+
+      # ── 4. Run unit tests ─────────────────────────────────────────────────
+      # WHAT: Runs your Jest unit suite (jest.config.js → jest.config.unit.js)
+      # WHY:  Fastest way to catch regressions on every PR
+      - name: Run unit tests
+        working-directory: backend
+        run: npm test
+
   test:
     runs-on: ubuntu-latest
 
@@ -33,14 +87,20 @@ jobs:
           --health-retries 5
 
     # ── Environment variables ───────────────────────────────────────────────
-    # These replace your .env.test file in CI.
-    # NODE_ENV=test tells db.ts to use the pg driver instead of Neon.
+    # These replace your .env.test file in CI (which doesn't exist there).
+    # NODE_ENV only sizes db.ts's pool (max 10 vs 20) — db.ts uses the pg
+    # driver in every env. loadEnv.ts re-assigns it to 'test' in each Jest
+    # worker anyway, and 'test' is what keeps Redis and the rate limiters off.
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quizforge_test
       JWT_SECRET: test_jwt_secret_for_ci
       REFRESH_TOKEN_SECRET: test_refresh_secret_for_ci
       NODE_ENV: test
-      GROQ_API_KEY: test_groq_api_key
+      FILESTRG_KEY_ID: mock_bucket_key_id
+      FILESTRG_APPLICATION_KEY: mock_bucket_app_key
+      FILESTRG_BUCKET_NAME: mock_bucket_name
+      FILESTRG_ENDPOINT: mock_bucket_endpoint
+      FILESTRG_REGION: us-west-004
 
     steps:
       # ── 1. Checkout code ──────────────────────────────────────────────────
@@ -60,11 +120,11 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       # ── 3. Install dependencies ───────────────────────────────────────────
-      # WHAT: Runs npm install inside your backend folder
+      # WHAT: Runs npm ci inside your backend folder
       # WHY:  Installs express, drizzle, jest, supertest, everything
       - name: Install dependencies
         working-directory: backend
-        run: npm install
+        run: npm ci
 
       # ── 4. Enable pgvector extension ─────────────────────────────────────
       # WHAT: Installs the pgvector extension into the test database
@@ -86,6 +146,5 @@ jobs:
       # WHAT: Runs your Jest integration test suite
       # WHY:  This is the whole point — if tests fail, the PR is blocked
       - name: Run integration tests
-        if: false
         working-directory: backend
         run: npm run test:int -- --detectOpenHandles

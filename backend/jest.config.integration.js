@@ -8,4 +8,5 @@ export default {
   globalSetup: '<rootDir>/src/tests/integration/setup/globalSetup.ts',
   globalTeardown: '<rootDir>/src/tests/integration/setup/globalTeardown.ts',
   setupFilesAfterEnv: ['<rootDir>/src/tests/integration/setup/loadEnv.ts'],
+  maxWorkers: 1,
 };

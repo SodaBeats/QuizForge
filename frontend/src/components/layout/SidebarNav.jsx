@@ -45,7 +45,7 @@ export function SidebarNav({ items, collapsed: forcedCollapsed }) {
   return (
     <nav
       aria-label="Sections"
-      className={`shrink-0 bg-specialsurface font-body ${
+      className={`shrink-0 bg-sidebar font-body ${
         collapsed ? "lg:w-14" : "lg:w-56"
       }`}
     >
@@ -62,7 +62,7 @@ export function SidebarNav({ items, collapsed: forcedCollapsed }) {
             onClick={toggleCollapsed}
             aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
             aria-expanded={!collapsed}
-            className="rounded-md p-1.5 text-inkondark transition-colors hover:bg-mutedteal"
+            className="rounded-md p-1.5 text-white transition-colors hover:bg-white/10"
           >
             {collapsed ? (
               <PanelLeftOpen size={16} aria-hidden="true" />
@@ -85,8 +85,8 @@ export function SidebarNav({ items, collapsed: forcedCollapsed }) {
                   collapsed ? "lg:justify-center lg:px-0" : ""
                 } ${
                   isActive
-                    ? "bg-accent text-inkondark font-medium"
-                    : "text-inkondark hover:bg-mutedteal"
+                    ? "bg-accent text-white font-medium"
+                    : "text-white hover:bg-white/10"
                 }`
               }
             >

@@ -2,7 +2,7 @@ import request from 'supertest';
 import bcrypt from 'bcrypt';
 import { eq } from 'drizzle-orm';
 import app from '../../server.js';
-import { db } from '../../db/db.js';
+import { db, pool } from '../../db/db.js';
 import {
   quiz_attempts_db,
   quizzes_db,
@@ -32,20 +32,46 @@ let cascadeAttemptId: number;
 
 const endpoints = [
   { name: 'stats', method: 'get', path: '/admin/stats' },
-  { name: 'users', method: 'get', path: '/admin/users?role=teacher&verified=false&page=1&limit=10' },
-  { name: 'create user', method: 'post', path: '/admin/users', body: {
-    first_name: 'Auth',
-    last_name: 'Probe',
-    email: `auth-probe-${testSuffix}@test.com`,
-    password: 'ProbePass1!',
-    role: 'student',
-    is_verified: false,
-  } },
-  { name: 'update user', method: 'patch', path: `/admin/users/${unknownId}`, body: { role: 'student' } },
-  { name: 'suspend user', method: 'post', path: `/admin/users/${unknownId}/suspend` },
-  { name: 'unsuspend user', method: 'post', path: `/admin/users/${unknownId}/unsuspend` },
+  {
+    name: 'users',
+    method: 'get',
+    path: '/admin/users?role=teacher&verified=false&page=1&limit=10',
+  },
+  {
+    name: 'create user',
+    method: 'post',
+    path: '/admin/users',
+    body: {
+      first_name: 'Auth',
+      last_name: 'Probe',
+      email: `auth-probe-${testSuffix}@test.com`,
+      password: 'ProbePass1!',
+      role: 'student',
+      is_verified: false,
+    },
+  },
+  {
+    name: 'update user',
+    method: 'patch',
+    path: `/admin/users/${unknownId}`,
+    body: { role: 'student' },
+  },
+  {
+    name: 'suspend user',
+    method: 'post',
+    path: `/admin/users/${unknownId}/suspend`,
+  },
+  {
+    name: 'unsuspend user',
+    method: 'post',
+    path: `/admin/users/${unknownId}/unsuspend`,
+  },
   { name: 'delete user', method: 'delete', path: `/admin/users/${unknownId}` },
-  { name: 'exams', method: 'get', path: '/admin/exams?page=1&limit=10&sort=created_at_desc' },
+  {
+    name: 'exams',
+    method: 'get',
+    path: '/admin/exams?page=1&limit=10&sort=created_at_desc',
+  },
 ] as const;
 
 beforeAll(async () => {
@@ -97,14 +123,20 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const ids = [
-    suspendedTeacherId,
-    pendingTeacherId,
-    lifecycleUserId,
-    cascadeUserId,
-  ].filter((id): id is number => Number.isInteger(id));
-  for (const id of ids) {
-    await db.delete(users).where(eq(users.id, id));
+  try {
+    const ids = [
+      suspendedTeacherId,
+      pendingTeacherId,
+      lifecycleUserId,
+      cascadeUserId,
+    ].filter((id): id is number => Number.isInteger(id));
+    for (const id of ids) {
+      await db.delete(users).where(eq(users.id, id));
+    }
+  } catch {
+    console.error('admin.int.test failed teardown');
+  } finally {
+    if (pool) await pool.end();
   }
 });
 
@@ -117,9 +149,9 @@ describe('admin route authorization', () => {
   });
 
   it.each(endpoints)('$name returns 403 for a student', async (endpoint) => {
-    const call = request(app)[endpoint.method](endpoint.path).set(
-      authHeader(studentToken),
-    );
+    const call = request(app)
+      [endpoint.method](endpoint.path)
+      .set(authHeader(studentToken));
     if ('body' in endpoint && endpoint.body) call.send(endpoint.body);
     const res = await call;
     expect(res.status).toBe(403);
@@ -127,9 +159,9 @@ describe('admin route authorization', () => {
   });
 
   it.each(endpoints)('$name returns 403 for a teacher', async (endpoint) => {
-    const call = request(app)[endpoint.method](endpoint.path).set(
-      authHeader(teacherToken),
-    );
+    const call = request(app)
+      [endpoint.method](endpoint.path)
+      .set(authHeader(teacherToken));
     if ('body' in endpoint && endpoint.body) call.send(endpoint.body);
     const res = await call;
     expect(res.status).toBe(403);
@@ -173,11 +205,14 @@ describe('admin stats and user lists', () => {
         }),
       ]),
     );
-    expect(res.body.data.every((user: any) =>
-      user.role === 'teacher' &&
-      user.is_verified === false &&
-      user.suspended_at === null
-    )).toBe(true);
+    expect(
+      res.body.data.every(
+        (user: any) =>
+          user.role === 'teacher' &&
+          user.is_verified === false &&
+          user.suspended_at === null,
+      ),
+    ).toBe(true);
     expect(
       res.body.data.some((user: any) => user.id === suspendedTeacherId),
     ).toBe(false);
@@ -191,7 +226,9 @@ describe('admin stats and user lists', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(2);
-    expect(res.body.data.every((user: any) => user.role === 'student')).toBe(true);
+    expect(res.body.data.every((user: any) => user.role === 'student')).toBe(
+      true,
+    );
     expect(res.body.total).toBeGreaterThanOrEqual(2);
   });
 });
@@ -296,7 +333,9 @@ describe('admin user mutations', () => {
       .send({ email, password: 'SuspendPass1!' });
     expect(login.status).toBe(200);
     const cookies: string[] = login.get('Set-Cookie') ?? [];
-    const refreshCookie = cookies.find((cookie) => cookie.startsWith('refreshToken='));
+    const refreshCookie = cookies.find((cookie) =>
+      cookie.startsWith('refreshToken='),
+    );
     expect(refreshCookie).toBeDefined();
 
     const suspend = await request(app)
@@ -432,17 +471,19 @@ describe('admin exams', () => {
     expect(res.body).toHaveProperty('total');
 
     for (const exam of res.body.data) {
-      expect(exam).toEqual(expect.objectContaining({
-        id: expect.any(Number),
-        quiz_title: expect.any(String),
-        status: expect.any(String),
-        due_date: expect.anything(),
-        created_at: expect.any(String),
-        teacher: {
-          first_name: expect.any(String),
-          last_name: expect.any(String),
-        },
-      }));
+      expect(exam).toEqual(
+        expect.objectContaining({
+          id: expect.any(Number),
+          quiz_title: expect.any(String),
+          status: expect.any(String),
+          due_date: expect.anything(),
+          created_at: expect.any(String),
+          teacher: {
+            first_name: expect.any(String),
+            last_name: expect.any(String),
+          },
+        }),
+      );
     }
 
     const timestamps = res.body.data.map((exam: any) =>

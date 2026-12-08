@@ -1,20 +1,16 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../app/providers/AuthProvider";
 import toast from "react-hot-toast";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Dropdown } from "../ui/Dropdown";
+import { ThemeToggle } from "./ThemeToggle";
 import ccdiLogo from "../../assets/ccdi-logo.webp";
 
 export function TeacherTopbar({ actions }) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { logout } = useContext(AuthContext);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    document.body.classList.add("orange-dark-theme");
-    return () => document.body.classList.remove("orange-dark-theme");
-  }, []);
 
   const handleLogout = () => {
     setShowLogoutConfirm(true);
@@ -31,7 +27,7 @@ export function TeacherTopbar({ actions }) {
 
   return (
     <>
-      <div className="px-5 py-3 flex items-center justify-between bg-specialsurface z-40">
+      <div className="px-5 py-3 flex items-center justify-between bg-topbar z-40">
         <Link
           to="/teacher"
           className="flex items-center gap-2.5 cursor-pointer group"
@@ -41,13 +37,14 @@ export function TeacherTopbar({ actions }) {
             alt="CCDI"
             className="h-11 w-11 rounded-md object-contain"
           />
-          <span className="font-display text-base font-bold text-inkondark group-hover:text-accent transition-colors">
-            Ilmari<span className="text-accent">Gen</span>
+          <span className="font-display text-base font-bold text-white group-hover:text-white/80 transition-colors">
+            Ilmari<span className="text-white">Gen</span>
           </span>
         </Link>
 
         <div className="flex items-center gap-3 font-body ml-auto">
           {actions}
+          <ThemeToggle className="text-white" />
 
           <Dropdown>
             {({ open, toggle, close }) => (

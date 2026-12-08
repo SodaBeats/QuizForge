@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import toast from "react-hot-toast";
 import { AuthContext } from "../../../app/providers/AuthProvider";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
+import { ThemeToggle } from "../../../components/layout/ThemeToggle";
 
 // Admin nav — the teacher DashboardSidebar's markup copied verbatim (this
 // repo keeps features self-contained: no cross-feature imports) with the
@@ -30,7 +31,7 @@ export function AdminSidebar() {
   return (
     <nav
       aria-label="Sections"
-      className="shrink-0 flex flex-col bg-specialsurface border-b-2 border-accent/50 lg:border-b-0 lg:border-r-2 lg:w-56 lg:h-full font-body"
+      className="shrink-0 flex flex-col bg-sidebar border-b-2 border-accent/50 lg:border-b-0 lg:border-r-2 lg:w-56 lg:h-full font-body"
     >
       {/* Horizontal strip on mobile, vertical rail from lg up. */}
       <ul className="flex lg:flex-col gap-1 p-2 overflow-x-auto">
@@ -42,8 +43,8 @@ export function AdminSidebar() {
               className={({ isActive }) =>
                 `block rounded-md px-3 py-2 text-sm whitespace-nowrap transition-colors ${
                   isActive
-                    ? "bg-accent text-inkondark font-medium"
-                    : "text-inkondark hover:bg-mutedteal"
+                    ? "bg-accent text-white font-medium"
+                    : "text-white hover:bg-white/10"
                 }`
               }
             >
@@ -53,10 +54,11 @@ export function AdminSidebar() {
         ))}
       </ul>
 
-      <div className="mt-auto border-t border-muted/20 p-2 lg:border-t-0">
+      <div className="mt-auto border-t border-white/20 p-2 lg:border-t-0">
+        <ThemeToggle className="mb-2 w-full text-white" />
         <button
           type="button"
-          className="w-full rounded-md px-3 py-2 text-left text-sm text-red-400 transition-colors hover:bg-mutedteal"
+          className="w-full rounded-md px-3 py-2 text-left text-sm text-white transition-colors hover:bg-white/10"
           onClick={() => setShowLogoutConfirm(true)}
         >
           Log out
